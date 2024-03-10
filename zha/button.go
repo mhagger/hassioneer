@@ -3,6 +3,7 @@ package zha
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	ga "saml.dev/gome-assistant"
 )
@@ -72,6 +73,7 @@ func (b *Button) run(ctx context.Context, events <-chan ButtonEvent) {
 }
 
 func (b *Button) fireAction(service *ga.Service, state ga.State, action Action) {
+	slog.Info("firing event", "device", b.deviceID, "action", action)
 	service.Event.Fire(
 		"ahb_controller_event",
 		map[string]any{
