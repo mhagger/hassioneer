@@ -2,31 +2,38 @@ package zha
 
 import (
 	"encoding/json"
-	"fmt"
-	"os"
-	"time"
+	"log"
 
 	ga "saml.dev/gome-assistant"
 )
 
 type Handler struct {
+	deviceHandlers map[DeviceID]*DeviceHandler
 }
 
 func NewHandler() *Handler {
-	return &Handler{}
+	return &Handler{
+		deviceHandlers: make(map[DeviceID]*DeviceHandler),
+	}
+}
+
+func (h *Handler) getDeviceHandler(deviceID DeviceID) *DeviceHandler {
+	dh, ok := h.deviceHandlers[deviceID]
+	if !ok {
+		dh = NewDeviceHandler(deviceID)
+		h.deviceHandlers[deviceID] = dh
+	}
+	return dh
 }
 
 func (h *Handler) Handle(service *ga.Service, state ga.State, data ga.EventData) {
 	var ev Event
-	json.Unmarshal(data.RawEventJSON, &ev)
-	if false {
-		fmt.Fprintf(
-			os.Stderr, "%s %+v\n",
-			time.Now().UTC().Format("15:04:05.999999999Z"), ev.Event.Data,
-		)
+	if err := json.Unmarshal(data.RawEventJSON, &ev); err != nil {
+		log.Printf("unmarshalling ZHA event data %q: %v", string(data.RawEventJSON), err)
+		return
 	}
 
-	dh := NewDeviceHandler(ev.Event.Data.DeviceID)
+	dh := h.getDeviceHandler(ev.Event.Data.DeviceID)
 	dh.HandleEvent(service, state, ev)
 
 }

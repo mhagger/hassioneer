@@ -1,15 +1,17 @@
 package zha
 
+type DeviceID string
+
 type Event struct {
 	ID    int64  `json:"id"`
 	Type  string `json:"type"`
 	Event struct {
 		EventType string `json:"event_type"`
 		Data      struct {
-			ClusterID  int64  `json:"cluster_id"`
-			DeviceID   string `json:"device_id"`
-			DeviceIEEE string `json:"device_ieee"`
-			EndpointID int64  `json:"endpoint_id"`
+			ClusterID  int64    `json:"cluster_id"`
+			DeviceID   DeviceID `json:"device_id"`
+			DeviceIEEE string   `json:"device_ieee"`
+			EndpointID int64    `json:"endpoint_id"`
 
 			Command string  `json:"command"`
 			Args    []int64 `json:"args"`
@@ -31,4 +33,3 @@ type Event struct {
 		} `json:"context"`
 	} `json:"event"`
 }
-

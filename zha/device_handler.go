@@ -7,16 +7,17 @@ import (
 )
 
 type DeviceHandler struct {
-	deviceID string
+	deviceID DeviceID
 }
 
-func NewDeviceHandler(deviceID string) *DeviceHandler {
-	return &DeviceHandler{
+func NewDeviceHandler(deviceID DeviceID) *DeviceHandler {
+	dh := DeviceHandler{
 		deviceID: deviceID,
 	}
+	return &dh
 }
 
-func (h *DeviceHandler) HandleEvent(service *ga.Service, state ga.State, ev Event) {
+func (dh *DeviceHandler) HandleEvent(service *ga.Service, state ga.State, ev Event) {
 	d := ev.Event.Data
 
 	fire := func(action string) {
