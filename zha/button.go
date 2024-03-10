@@ -63,8 +63,46 @@ func (b *Button) run(ctx context.Context, events <-chan ButtonEvent) {
 				b.fireAction(ev.service, ev.state, b.shortAction)
 			case PressInput:
 				b.fireAction(ev.service, ev.state, b.longAction)
+				// Wait for the release event:
+			held_loop:
+				for {
+					// This select is only executed when the button is
+					// (or at least believed to be) held down.
+					select {
+					case ev := <-events:
+						switch ev.input {
+						case ClickInput:
+							// Let listeners know that the button is
+							// no longer held down:
+							b.fireAction(ev.service, ev.state, b.releaseAction)
+							// …and register the click:
+							b.fireAction(ev.service, ev.state, b.shortAction)
+							break held_loop
+						case PressInput:
+							// I guess the button was released then
+							// pressed again? Let listeners know that
+							// the previous press is done:
+							b.fireAction(ev.service, ev.state, b.releaseAction)
+
+							// And now start a new press:
+							b.fireAction(ev.service, ev.state, b.longAction)
+							// The button seems to be pressed again,
+							// so stay in the inner loop.
+						case ReleaseInput:
+							// The button is released. Tell the listeners:
+							b.fireAction(ev.service, ev.state, b.releaseAction)
+							// And return to the top-level loop:
+							break held_loop
+						}
+					case <-ctx.Done():
+						// Try not to leave any listeners hanging:
+						b.fireAction(ev.service, ev.state, b.releaseAction)
+						return
+					}
+				}
 			case ReleaseInput:
-				b.fireAction(ev.service, ev.state, b.releaseAction)
+				// That's strange; we thought that the button was
+				// already unpressed. Ignore the event.
 			}
 		case <-ctx.Done():
 			return
