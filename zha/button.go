@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	ga "saml.dev/gome-assistant"
 )
@@ -28,8 +29,11 @@ type Button struct {
 	deviceID      DeviceID
 	shortAction   Action
 	longAction    Action
+	repeatAction  Action
 	releaseAction Action
 	doubleAction  Action
+
+	repeatPeriod       time.Duration
 
 	events chan<- ButtonEvent
 	done   chan struct{}
@@ -41,8 +45,11 @@ func newButton(ctx context.Context, deviceID DeviceID, name string) *Button {
 		deviceID:      deviceID,
 		shortAction:   Action(fmt.Sprintf("button_%s_short", name)),
 		longAction:    Action(fmt.Sprintf("button_%s_long", name)),
+		repeatAction:  Action(fmt.Sprintf("button_%s_repeat", name)),
 		releaseAction: Action(fmt.Sprintf("button_%s_release", name)),
 		doubleAction:  Action(fmt.Sprintf("button_%s_double", name)),
+
+		repeatPeriod:       250 * time.Millisecond,
 
 		events: events,
 		done:   make(chan struct{}),
@@ -79,6 +86,8 @@ func (b *Button) held(
 	ctx context.Context, service *ga.Service, state ga.State, events <-chan ButtonEvent,
 ) {
 	b.fireAction(service, state, b.longAction)
+	ticker := time.NewTicker(b.repeatPeriod)
+	defer ticker.Stop()
 	for {
 		// This select is only executed when the button is
 		// (or at least believed to be) held down.
@@ -108,6 +117,8 @@ func (b *Button) held(
 				// And return to the top-level loop:
 				return
 			}
+		case <-ticker.C:
+			b.fireAction(service, state, b.repeatAction)
 		case <-ctx.Done():
 			// Try not to leave any listeners hanging:
 			b.fireAction(service, state, b.releaseAction)
