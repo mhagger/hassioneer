@@ -1,6 +1,7 @@
 package zha
 
 import (
+	"context"
 	"log"
 
 	ga "saml.dev/gome-assistant"
@@ -11,13 +12,13 @@ type DeviceHandler struct {
 	upButton, downButton, leftButton, rightButton *Button
 }
 
-func NewDeviceHandler(deviceID DeviceID) *DeviceHandler {
+func NewDeviceHandler(ctx context.Context, deviceID DeviceID) *DeviceHandler {
 	dh := DeviceHandler{
 		deviceID:    deviceID,
-		upButton:    newButton(deviceID, "up"),
-		downButton:  newButton(deviceID, "down"),
-		leftButton:  newButton(deviceID, "left"),
-		rightButton: newButton(deviceID, "right"),
+		upButton:    newButton(ctx, deviceID, "up"),
+		downButton:  newButton(ctx, deviceID, "down"),
+		leftButton:  newButton(ctx, deviceID, "left"),
+		rightButton: newButton(ctx, deviceID, "right"),
 	}
 	return &dh
 }

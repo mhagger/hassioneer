@@ -1,6 +1,7 @@
 package zha
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 
@@ -8,19 +9,21 @@ import (
 )
 
 type Handler struct {
+	ctx            context.Context
 	deviceHandlers map[DeviceID]*DeviceHandler
 }
 
-func NewHandler() *Handler {
+func NewHandler(ctx context.Context) *Handler {
 	return &Handler{
+		ctx:            ctx,
 		deviceHandlers: make(map[DeviceID]*DeviceHandler),
 	}
 }
 
-func (h *Handler) getDeviceHandler(deviceID DeviceID) *DeviceHandler {
+func (h *Handler) getDeviceHandler(ctx context.Context, deviceID DeviceID) *DeviceHandler {
 	dh, ok := h.deviceHandlers[deviceID]
 	if !ok {
-		dh = NewDeviceHandler(deviceID)
+		dh = NewDeviceHandler(ctx, deviceID)
 		h.deviceHandlers[deviceID] = dh
 	}
 	return dh
@@ -33,7 +36,7 @@ func (h *Handler) Handle(service *ga.Service, state ga.State, data ga.EventData)
 		return
 	}
 
-	dh := h.getDeviceHandler(ev.Event.Data.DeviceID)
+	dh := h.getDeviceHandler(h.ctx, ev.Event.Data.DeviceID)
 	dh.HandleEvent(service, state, ev)
 
 }

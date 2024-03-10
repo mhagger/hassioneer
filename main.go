@@ -1,14 +1,21 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"os"
+	"os/signal"
+	"syscall"
+
+	ga "saml.dev/gome-assistant"
 
 	"github.com/mhagger/ha-kaiserty/zha"
-	ga "saml.dev/gome-assistant"
 )
 
 func main() {
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
+
 	app, err := ga.NewApp(ga.NewAppRequest{
 		IpAddress:        "192.168.69.183",
 		HAAuthToken:      HAAuthToken,
@@ -21,7 +28,7 @@ func main() {
 
 	defer app.Cleanup()
 
-	zh := zha.NewHandler()
+	zh := zha.NewHandler(ctx)
 
 	app.RegisterEventListeners(
 		ga.
