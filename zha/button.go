@@ -34,6 +34,7 @@ type Button struct {
 	doubleAction  Action
 
 	repeatPeriod       time.Duration
+	maxRepeats         int
 
 	events chan<- ButtonEvent
 	done   chan struct{}
@@ -50,6 +51,7 @@ func newButton(ctx context.Context, deviceID DeviceID, name string) *Button {
 		doubleAction:  Action(fmt.Sprintf("button_%s_double", name)),
 
 		repeatPeriod:       250 * time.Millisecond,
+		maxRepeats:         40,
 
 		events: events,
 		done:   make(chan struct{}),
@@ -88,6 +90,7 @@ func (b *Button) held(
 	b.fireAction(service, state, b.longAction)
 	ticker := time.NewTicker(b.repeatPeriod)
 	defer ticker.Stop()
+	repeats := 0
 	for {
 		// This select is only executed when the button is
 		// (or at least believed to be) held down.
@@ -118,7 +121,15 @@ func (b *Button) held(
 				return
 			}
 		case <-ticker.C:
+			if b.maxRepeats > 0 && repeats >= b.maxRepeats {
+				// This button has been held down implausibly long.
+				// Perhaps a release input got lost? In any case,
+				// pretend that the button has been released:
+				b.fireAction(service, state, b.releaseAction)
+				return
+			}
 			b.fireAction(service, state, b.repeatAction)
+			repeats++
 		case <-ctx.Done():
 			// Try not to leave any listeners hanging:
 			b.fireAction(service, state, b.releaseAction)
