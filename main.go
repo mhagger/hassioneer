@@ -13,8 +13,14 @@ import (
 )
 
 func main() {
-	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer cancel()
+	var ctx context.Context
+	if false {
+		var cancel context.CancelFunc
+		ctx, cancel = signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+		defer cancel()
+	} else {
+		ctx = context.Background()
+	}
 
 	app, err := ga.NewApp(ga.NewAppRequest{
 		IpAddress:        "192.168.69.183",
