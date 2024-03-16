@@ -1,0 +1,218 @@
+blueprint:
+  name: Controller - buttoneer
+  description: "# Controller - Abstract 4-button remote control\n"
+  #source_url: https://github.com/EPMatt/awesome-ha-blueprints/blob/main/blueprints/controllers/ikea_e2001_e2002/ikea_e2001_e2002.yaml
+  domain: automation
+  input:
+    controller_device:
+      name: ZHA Controller Device
+      description: The controller device to use for the automation.
+      default: ''
+      selector:
+        device: {}
+    action_button_left_short:
+      name: (Optional) Left button short press
+      description: Action to run on left button short press. This event comes, promptly, for every short press, even if it is part of a double press.
+      default: []
+      selector:
+        action: {}
+    action_button_left_long:
+      name: (Optional) Left button long press
+      description: Action to run on left button long press.
+      default: []
+      selector:
+        action: {}
+    action_button_left_release:
+      name: (Optional) Left button release
+      description: Action to run on left button release after long press.
+      default: []
+      selector:
+        action: {}
+    action_button_left_single:
+      name: (Optional) Left button single press
+      description: Action to run on single left button press. This action comes with some delay, after no second press is seen.
+      default: []
+      selector:
+        action: {}
+    action_button_left_double:
+      name: (Optional) Left button double press
+      description: Action to run on double left button press.
+      default: []
+      selector:
+        action: {}
+    action_button_left_repeat:
+      name: (Optional) Left button repeat (while button held down)
+      description: Action to run repeatedly while left button is held down.
+      default: []
+      selector:
+        action: {}
+    action_button_right_short:
+      name: (Optional) Right button short press
+      description: Action to run on right button short press. This event comes, promptly, for every short press, even if it is part of a double press.
+      default: []
+      selector:
+        action: {}
+    action_button_right_long:
+      name: (Optional) Right button long press
+      description: Action to run on right button long press.
+      default: []
+      selector:
+        action: {}
+    action_button_right_release:
+      name: (Optional) Right button release
+      description: Action to run on right button release after long press.
+      default: []
+      selector:
+        action: {}
+    action_button_right_single:
+      name: (Optional) Right button single press
+      description: Action to run on single right button press. This action comes with some delay, after no second press is seen.
+      default: []
+      selector:
+        action: {}
+    action_button_right_double:
+      name: (Optional) Right button double press
+      description: Action to run on double right button press.
+      default: []
+      selector:
+        action: {}
+    action_button_right_repeat:
+      name: (Optional) Right button repeat (while button held down)
+      description: Action to run repeatedly while right button is held down.
+      default: []
+      selector:
+        action: {}
+    action_button_up_short:
+      name: (Optional) Up button short press
+      description: Action to run on up button short press. This event comes, promptly, for every short press, even if it is part of a double press.
+      default: []
+      selector:
+        action: {}
+    action_button_up_long:
+      name: (Optional) Up button long press
+      description: Action to run on up button long press.
+      default: []
+      selector:
+        action: {}
+    action_button_up_release:
+      name: (Optional) Up button release
+      description: Action to run on up button release after long press.
+      default: []
+      selector:
+        action: {}
+    action_button_up_single:
+      name: (Optional) Up button single press
+      description: Action to run on single up button press. This action comes with some delay, after no second press is seen.
+      default: []
+      selector:
+        action: {}
+    action_button_up_double:
+      name: (Optional) Up button double press
+      description: Action to run on double up button press.
+      default: []
+      selector:
+        action: {}
+    action_button_up_repeat:
+      name: (Optional) Up button repeat (while button held down)
+      description: Action to run repeatedly while up button is held down.
+      default: []
+      selector:
+        action: {}
+    action_button_down_short:
+      name: (Optional) Down button short press
+      description: Action to run on down button short press. This event comes, promptly, for every short press, even if it is part of a double press.
+      default: []
+      selector:
+        action: {}
+    action_button_down_long:
+      name: (Optional) Down button long press
+      description: Action to run on down button long press.
+      default: []
+      selector:
+        action: {}
+    action_button_down_release:
+      name: (Optional) Down button release
+      description: Action to run on down button release after long press.
+      default: []
+      selector:
+        action: {}
+    action_button_down_single:
+      name: (Optional) Down button single press
+      description: Action to run on single down button press. This action comes with some delay, after no second press is seen.
+      default: []
+      selector:
+        action: {}
+    action_button_down_double:
+      name: (Optional) Down button double press
+      description: Action to run on double down button press.
+      default: []
+      selector:
+        action: {}
+    action_button_down_repeat:
+      name: (Optional) Down button repeat (while button held down)
+      description: Action to run repeatedly while down button is held down.
+      default: []
+      selector:
+        action: {}
+variables:
+  controller_device: !input controller_device
+  controller_id: !input controller_device
+mode: queued
+max_exceeded: silent
+trigger:
+  - platform: event
+    event_type: ahb_controller_event
+    event_data:
+      controller: !input controller_device
+action:
+  - variables:
+      action: '{{ trigger.event.data.action }}'
+  - choose:
+    - conditions: '{{ action == "button_left_short" }}'
+      sequence: !input action_button_left_short
+    - conditions: '{{ action == "button_left_long" }}'
+      sequence: !input action_button_left_long
+    - conditions: '{{ action == "button_left_release" }}'
+      sequence: !input action_button_left_release
+    - conditions: '{{ action == "button_left_single" }}'
+      sequence: !input action_button_left_single
+    - conditions: '{{ action == "button_left_double" }}'
+      sequence: !input action_button_left_double
+    - conditions: '{{ action == "button_left_repeat" }}'
+      sequence: !input action_button_left_repeat
+    - conditions: '{{ action == "button_right_short" }}'
+      sequence: !input action_button_right_short
+    - conditions: '{{ action == "button_right_long" }}'
+      sequence: !input action_button_right_long
+    - conditions: '{{ action == "button_right_release" }}'
+      sequence: !input action_button_right_release
+    - conditions: '{{ action == "button_right_single" }}'
+      sequence: !input action_button_right_single
+    - conditions: '{{ action == "button_right_double" }}'
+      sequence: !input action_button_right_double
+    - conditions: '{{ action == "button_right_repeat" }}'
+      sequence: !input action_button_right_repeat
+    - conditions: '{{ action == "button_up_short" }}'
+      sequence: !input action_button_up_short
+    - conditions: '{{ action == "button_up_long" }}'
+      sequence: !input action_button_up_long
+    - conditions: '{{ action == "button_up_release" }}'
+      sequence: !input action_button_up_release
+    - conditions: '{{ action == "button_up_single" }}'
+      sequence: !input action_button_up_single
+    - conditions: '{{ action == "button_up_double" }}'
+      sequence: !input action_button_up_double
+    - conditions: '{{ action == "button_up_repeat" }}'
+      sequence: !input action_button_up_repeat
+    - conditions: '{{ action == "button_down_short" }}'
+      sequence: !input action_button_down_short
+    - conditions: '{{ action == "button_down_long" }}'
+      sequence: !input action_button_down_long
+    - conditions: '{{ action == "button_down_release" }}'
+      sequence: !input action_button_down_release
+    - conditions: '{{ action == "button_down_single" }}'
+      sequence: !input action_button_down_single
+    - conditions: '{{ action == "button_down_double" }}'
+      sequence: !input action_button_down_double
+    - conditions: '{{ action == "button_down_repeat" }}'
+      sequence: !input action_button_down_repeat
