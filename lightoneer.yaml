@@ -43,11 +43,11 @@ blueprint:
       selector:
         select:
           options:
-          - IKEA E1743 TRÅDFRI On/Off Switch & Dimmer
-          - IKEA E1743 TRÅDFRI On/Off Switch & Dimmer (#2)
+          - IKEA E1743 TRÅDFRI On/Off Switch & Dimmer (no color control)
+          - IKEA E1743 TRÅDFRI On/Off Switch & Dimmer (double-click for color control)
           - IKEA E1812 TRÅDFRI Shortcut button
           - IKEA E2001/E2002 STYRBAR Remote control
-          - IKEA E2001/E2002 STYRBAR Remote control (#2)
+          - IKEA E2001/E2002 STYRBAR Remote control (single for brightness; double for on/off)
           multiple: false
           sort: false
           custom_value: false
@@ -170,7 +170,14 @@ blueprint:
 variables:
   controller_model: !input controller_model
   controller_mapping:
-    IKEA E1743 TRÅDFRI On/Off Switch & Dimmer:
+    IKEA E1743 TRÅDFRI On/Off Switch & Dimmer (no color control):
+      button_up_short: turn_on
+      button_up_long: brightness_up_repeat
+      button_up_repeat: brightness_up_repeat
+      button_down_short: turn_off
+      button_down_long: brightness_down_repeat
+      button_down_repeat: brightness_down_repeat
+    IKEA E1743 TRÅDFRI On/Off Switch & Dimmer (double-click for color control):
       button_up_single: turn_on
       button_up_long: brightness_up_repeat
       button_up_repeat: brightness_up_repeat
@@ -179,13 +186,6 @@ variables:
       button_down_long: brightness_down_repeat
       button_down_repeat: brightness_down_repeat
       button_down_double: color_down
-    IKEA E1743 TRÅDFRI On/Off Switch & Dimmer (#2):
-      button_up_short: brightness_up
-      button_up_long: brightness_up_repeat
-      button_up_double: turn_on
-      button_down_short: brightness_down
-      button_down_long: brightness_down_repeat
-      button_down_double: turn_off
     IKEA E1812 TRÅDFRI Shortcut button:
       button_short: toggle
       button_double: color_up
@@ -202,7 +202,7 @@ variables:
       button_right_short: color_up
       button_right_long: color_up_repeat
       button_right_repeat: color_up_repeat
-    IKEA E2001/E2002 STYRBAR Remote control (#2):
+    IKEA E2001/E2002 STYRBAR Remote control (single for brightness; double for on/off):
       button_up_single: brightness_up
       button_up_long: brightness_up_repeat
       button_up_repeat: brightness_up_repeat
