@@ -91,7 +91,7 @@ blueprint:
     min_brightness:
       name: (Optional) Light minimum brightness
       description: The minimum brightness the light can be set with this automation.
-      default: 1
+      default: 2
       selector:
         number:
           min: 1.0
@@ -114,7 +114,7 @@ blueprint:
       name: (Optional) Light brightness steps - short actions
       description: Number of steps from min to max brightness when controlling brightness
         with short actions (eg. button press).
-      default: 10
+      default: 15
       selector:
         number:
           min: 1.0
@@ -126,7 +126,7 @@ blueprint:
       name: (Optional) Light brightness steps - long actions
       description: Number of steps from min to max brightness when controlling brightness
         with long actions (eg. button hold or controller rotation).
-      default: 10
+      default: 15
       selector:
         number:
           min: 1.0
