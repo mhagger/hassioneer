@@ -1,0 +1,12 @@
+name: Button rectifier
+description: "Generate ahb_controller_event-style events for one or more IKEA Styrbar E2001/E2002 buttons."
+version: "0.0.2"
+slug: "button_rectifier"
+init: false
+arch:
+  - aarch64
+  - amd64
+  - armhf
+  - armv7
+  - i386
+homeassistant_api: true
