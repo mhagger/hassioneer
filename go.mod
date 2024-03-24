@@ -1,6 +1,6 @@
 module github.com/mhagger/ha-kaiserty
 
-go 1.21.6
+go 1.22.1
 
 require (
 	github.com/gobuffalo/envy v1.10.2 // indirect
