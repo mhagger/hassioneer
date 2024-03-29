@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	ga "saml.dev/gome-assistant"
 
@@ -14,14 +15,8 @@ import (
 )
 
 func main() {
-	var ctx context.Context
-	if false {
-		var cancel context.CancelFunc
-		ctx, cancel = signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-		defer cancel()
-	} else {
-		ctx = context.Background()
-	}
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
 
 	config := ga.NewAppConfig{
 		HomeZoneEntityId: "zone.home",
@@ -71,13 +66,15 @@ func main() {
 		config.WebsocketURI = fmt.Sprintf("ws://%s%s/websocket", haHost, prefix)
 	}
 
-	app, err := ga.NewAppFromConfig(config)
+	connectCtx, connectCancel := context.WithTimeout(ctx, time.Second*3)
+	defer connectCancel()
+	app, err := ga.NewAppFromConfig(connectCtx, config)
 	if err != nil {
 		slog.Error("Error connecting to HASS:", "error", err)
 		os.Exit(1)
 	}
 
-	defer app.Cleanup()
+	defer app.Close()
 
 	zh := zha.NewHandler(ctx)
 
@@ -89,5 +86,5 @@ func main() {
 			Build(),
 	)
 
-	app.Start()
+	app.Start(ctx)
 }

@@ -11,9 +11,8 @@ require (
 	github.com/joho/godotenv v1.4.0 // indirect
 	github.com/nathan-osman/go-sunrise v1.1.0 // indirect
 	github.com/rogpeppe/go-internal v1.9.0 // indirect
+	golang.org/x/sync v0.6.0 // indirect
 	saml.dev/gome-assistant v0.2.2 // indirect
 )
 
-replace (
-	saml.dev/gome-assistant => ../../gome-assistant/git
-)
+replace saml.dev/gome-assistant => ../../gome-assistant/git
