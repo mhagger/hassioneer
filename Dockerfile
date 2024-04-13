@@ -6,14 +6,14 @@ RUN mkdir /src
 WORKDIR /src
 COPY . /src
 
-RUN CGO_ENABLED=0 go build -o /button-rectifier .
+RUN CGO_ENABLED=0 go build -o /hassioneer ./cmd/hassioneer
 
 FROM $BUILD_FROM
 
 WORKDIR /
 
 # Copy data for add-on
-COPY --from=build /src/run.sh /button-rectifier /
-RUN chmod a+x /run.sh /button-rectifier
+COPY --from=build /src/run.sh /hassioneer /
+RUN chmod a+x /run.sh /hassioneer
 
 CMD [ "/run.sh" ]

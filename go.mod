@@ -1,4 +1,4 @@
-module github.com/mhagger/ha-kaiserty
+module github.com/mhagger/hassioneer
 
 go 1.22.1
 

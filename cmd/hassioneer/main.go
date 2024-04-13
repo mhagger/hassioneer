@@ -11,7 +11,7 @@ import (
 
 	ga "saml.dev/gome-assistant"
 
-	"github.com/mhagger/ha-kaiserty/zha"
+	"github.com/mhagger/hassioneer/zha"
 )
 
 func main() {
