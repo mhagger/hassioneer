@@ -1,7 +1,7 @@
-name: Button rectifier
-description: "Generate ahb_controller_event-style events for one or more IKEA Styrbar E2001/E2002 buttons."
+name: "Hassioneer"
+description: "Generate sensible events for various IKEA inputs."
 version: "0.0.2"
-slug: "button_rectifier"
+slug: "hassioneer"
 init: false
 arch:
   - aarch64
