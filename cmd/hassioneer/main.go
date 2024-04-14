@@ -9,7 +9,7 @@ import (
 	"syscall"
 	"time"
 
-	ga "saml.dev/gome-assistant"
+	gaapp "saml.dev/gome-assistant/app"
 
 	"github.com/mhagger/hassioneer/zha"
 )
@@ -18,8 +18,8 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	config := ga.NewAppConfig{
-		HomeZoneEntityId: "zone.home",
+	config := gaapp.NewAppConfig{
+		HomeZoneEntityID: "zone.home",
 	}
 
 	haHost := ""
@@ -68,7 +68,7 @@ func main() {
 
 	connectCtx, connectCancel := context.WithTimeout(ctx, time.Second*3)
 	defer connectCancel()
-	app, err := ga.NewAppFromConfig(connectCtx, config)
+	app, err := gaapp.NewAppFromConfig(connectCtx, config)
 	if err != nil {
 		slog.Error("Error connecting to HASS:", "error", err)
 		os.Exit(1)
@@ -76,10 +76,10 @@ func main() {
 
 	defer app.Close()
 
-	zh := zha.NewHandler(ctx)
+	zh := zha.NewHandler(ctx, app)
 
-	app.RegisterEventListeners(
-		ga.
+	app.RegisterEventListener(
+		gaapp.
 			NewEventListener().
 			EventTypes("zha_event").
 			Call(zh.Handle).

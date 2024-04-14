@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	ga "saml.dev/gome-assistant"
+	gaapp "saml.dev/gome-assistant/app"
 )
 
 type Input int
@@ -18,14 +18,14 @@ const (
 )
 
 type ButtonEvent struct {
-	input   Input
-	service *ga.Service
-	state   ga.State
+	input Input
 }
 
 type Action string
 
 type Button struct {
+	app *gaapp.App
+
 	deviceID DeviceID
 
 	// Every short click triggers one of these events:
@@ -74,7 +74,7 @@ type Button struct {
 	done chan struct{}
 }
 
-func newButton(ctx context.Context, deviceID DeviceID, name string) *Button {
+func newButton(ctx context.Context, app *gaapp.App, deviceID DeviceID, name string) *Button {
 	events := make(chan ButtonEvent)
 
 	// Create a new timer that starts out disabled.
@@ -84,6 +84,7 @@ func newButton(ctx context.Context, deviceID DeviceID, name string) *Button {
 	}
 
 	b := Button{
+		app:           app,
 		deviceID:      deviceID,
 		shortAction:   Action(fmt.Sprintf("button_%s_short", name)),
 		singleAction:  Action(fmt.Sprintf("button_%s_single", name)),
@@ -107,20 +108,16 @@ func newButton(ctx context.Context, deviceID DeviceID, name string) *Button {
 func (b *Button) run(ctx context.Context, events <-chan ButtonEvent) {
 	defer close(b.done)
 
-	var service *ga.Service
-	var state ga.State
-
 	for {
 		// This top-level select is only executed when the button is
 		// (or at least believed to be) unpressed.
 		select {
 		case ev := <-events:
-			service, state = ev.service, ev.state
 			switch ev.input {
 			case ClickInput:
-				b.clicked(ctx, service, state)
+				b.clicked(ctx)
 			case PressInput:
-				b.held(ctx, service, state, events)
+				b.held(ctx, events)
 			case ReleaseInput:
 				// That's strange; we thought that the button was
 				// already unpressed. Ignore the event.
@@ -131,7 +128,7 @@ func (b *Button) run(ctx context.Context, events <-chan ButtonEvent) {
 			// listeners that want to distinguish between single and
 			// double clicks and are willing to accept a delay in
 			// processing single clicks:
-			b.fireAction(service, state, b.singleAction)
+			b.fireAction(b.singleAction)
 		case <-ctx.Done():
 			return
 		}
@@ -141,9 +138,9 @@ func (b *Button) run(ctx context.Context, events <-chan ButtonEvent) {
 // clicked handles a short button click, emitting a `shortAction` in
 // any case and possibly also treating it as the first or second click
 // of a double-click.
-func (b *Button) clicked(ctx context.Context, service *ga.Service, state ga.State) {
+func (b *Button) clicked(ctx context.Context) {
 	// Every click triggers a `shortAction` event:
-	b.fireAction(service, state, b.shortAction)
+	b.fireAction(b.shortAction)
 
 	// Now let's see if there was a single click pending,
 	// waiting for a possible double click. This is the
@@ -152,13 +149,13 @@ func (b *Button) clicked(ctx context.Context, service *ga.Service, state ga.Stat
 		// The timer was still running. This means that
 		// this is the second click of a double-click
 		// pair.
-		b.fireAction(service, state, b.doubleAction)
+		b.fireAction(b.doubleAction)
 	} else {
 		select {
 		case <-b.doubleClickTimer.C:
 			// It _just now_ timed out. Count that as a
 			// double-click, too:
-			b.fireAction(service, state, b.doubleAction)
+			b.fireAction(b.doubleAction)
 		default:
 			// The timer wasn't even running. This is not
 			// the second click of a pending double-click,
@@ -172,9 +169,9 @@ func (b *Button) clicked(ctx context.Context, service *ga.Service, state ga.Stat
 // held handles event processing after the button starts being held.
 // It returns when the button is released (or `ctx` expires).
 func (b *Button) held(
-	ctx context.Context, service *ga.Service, state ga.State, events <-chan ButtonEvent,
+	ctx context.Context, events <-chan ButtonEvent,
 ) {
-	b.fireAction(service, state, b.longAction)
+	b.fireAction(b.longAction)
 	ticker := time.NewTicker(b.repeatPeriod)
 	defer ticker.Stop()
 	repeats := 0
@@ -187,23 +184,23 @@ func (b *Button) held(
 			case ClickInput:
 				// Let listeners know that the button is
 				// no longer held down:
-				b.fireAction(ev.service, ev.state, b.releaseAction)
+				b.fireAction(b.releaseAction)
 				// …and register the click:
-				b.clicked(ctx, ev.service, ev.state)
+				b.clicked(ctx)
 				return
 			case PressInput:
 				// I guess the button was released then
 				// pressed again? Let listeners know that
 				// the previous press is done:
-				b.fireAction(ev.service, ev.state, b.releaseAction)
+				b.fireAction(b.releaseAction)
 
 				// And now start a new press:
-				b.fireAction(ev.service, ev.state, b.longAction)
+				b.fireAction(b.longAction)
 				// The button seems to be pressed again,
 				// so stay in the inner loop.
 			case ReleaseInput:
 				// The button is released. Tell the listeners:
-				b.fireAction(ev.service, ev.state, b.releaseAction)
+				b.fireAction(b.releaseAction)
 				// And return to the top-level loop:
 				return
 			}
@@ -212,22 +209,22 @@ func (b *Button) held(
 				// This button has been held down implausibly long.
 				// Perhaps a release input got lost? In any case,
 				// pretend that the button has been released:
-				b.fireAction(service, state, b.releaseAction)
+				b.fireAction(b.releaseAction)
 				return
 			}
-			b.fireAction(service, state, b.repeatAction)
+			b.fireAction(b.repeatAction)
 			repeats++
 		case <-ctx.Done():
 			// Try not to leave any listeners hanging:
-			b.fireAction(service, state, b.releaseAction)
+			b.fireAction(b.releaseAction)
 			return
 		}
 	}
 }
 
-func (b *Button) fireAction(service *ga.Service, state ga.State, action Action) {
+func (b *Button) fireAction(action Action) {
 	slog.Info("firing event", "device", b.deviceID, "action", action)
-	service.Event.Fire(
+	b.app.Service.Event.Fire(
 		"ahb_controller_event",
 		map[string]any{
 			"action":     action,
@@ -236,34 +233,28 @@ func (b *Button) fireAction(service *ga.Service, state ga.State, action Action) 
 	)
 }
 
-func (b *Button) Short(service *ga.Service, state ga.State) {
+func (b *Button) Short() {
 	select {
 	case b.events <- ButtonEvent{
-		input:   ClickInput,
-		service: service,
-		state:   state,
+		input: ClickInput,
 	}:
 	case <-b.done:
 	}
 }
 
-func (b *Button) Long(service *ga.Service, state ga.State) {
+func (b *Button) Long() {
 	select {
 	case b.events <- ButtonEvent{
-		input:   PressInput,
-		service: service,
-		state:   state,
+		input: PressInput,
 	}:
 	case <-b.done:
 	}
 }
 
-func (b *Button) Release(service *ga.Service, state ga.State) {
+func (b *Button) Release() {
 	select {
 	case b.events <- ButtonEvent{
-		input:   ReleaseInput,
-		service: service,
-		state:   state,
+		input: ReleaseInput,
 	}:
 	case <-b.done:
 	}
