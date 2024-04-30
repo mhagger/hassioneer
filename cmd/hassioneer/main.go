@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"os"
@@ -9,8 +10,10 @@ import (
 	"syscall"
 	"time"
 
+	ga "saml.dev/gome-assistant"
 	gaapp "saml.dev/gome-assistant/app"
 
+	"github.com/mhagger/hassioneer/lights"
 	"github.com/mhagger/hassioneer/zha"
 )
 
@@ -66,6 +69,13 @@ func main() {
 		config.WebsocketURI = fmt.Sprintf("ws://%s%s/websocket", haHost, prefix)
 	}
 
+	options, err := readOptions()
+	if err != nil {
+		slog.Error("error reading options", "path", "/data/options.json", "err", err)
+	}
+
+	slog.Info("options read", "options", options)
+
 	connectCtx, connectCancel := context.WithTimeout(ctx, time.Second*3)
 	defer connectCancel()
 	app, err := gaapp.NewAppFromConfig(connectCtx, config)
@@ -77,7 +87,6 @@ func main() {
 	defer app.Close()
 
 	zh := zha.NewHandler(ctx, app)
-
 	app.RegisterEventListener(
 		gaapp.
 			NewEventListener().
@@ -86,5 +95,53 @@ func main() {
 			Build(),
 	)
 
+	lh := lights.NewHandler(ctx, app)
+	for _, light := range options.Lights {
+		lh.AddLight(ga.EntityTarget(light.EntityID), light.Name)
+	}
+
+	app.RegisterEventListener(
+		gaapp.
+			NewEventListener().
+			EventTypes("ahb_target_event").
+			Call(lh.Handle).
+			Build(),
+	)
+
 	app.Start(ctx)
+}
+
+type Options struct {
+	Buttons []Button `json:"buttons"`
+	Lights  []Light  `json:"lights"`
+}
+
+type Button struct {
+	Name     string `json:"name"`
+	DeviceID string `json:"device_id"`
+}
+
+type Light struct {
+	Name     string `json:"name"`
+	EntityID string `json:"entity_id"`
+}
+
+// readOptions reads the add-on's options, which are initialized from
+// the `options` field of `config.yaml` and changeable via the
+// add-on's "Configuration" tab. Home Assistant puts them in
+// `/data/options.json` for us in JSON format.
+func readOptions() (Options, error) {
+	f, err := os.Open("/data/options.json")
+	if err != nil {
+		return Options{}, err
+	}
+	defer f.Close()
+
+	decoder := json.NewDecoder(f)
+	var options Options
+	if err := decoder.Decode(&options); err != nil {
+		return Options{}, err
+	}
+
+	return options, nil
 }
