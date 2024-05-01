@@ -10,11 +10,12 @@ import (
 
 func TestDuration(t *testing.T) {
 	var ld lights.Duration
-	err := json.Unmarshal([]byte(`"10s"`), &ld)
+	err := json.Unmarshal([]byte(`{"hours":2,"minutes":3,"seconds":4}`), &ld)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ld.Duration != 10*time.Second {
-		t.Errorf("%s should be %s", ld.Duration, 10*time.Second)
+	expected := 2*time.Hour + 3*time.Minute + 4*time.Second
+	if ld.ToDuration() != expected {
+		t.Errorf("%v should be %s", ld, expected)
 	}
 }

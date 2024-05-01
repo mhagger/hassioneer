@@ -70,30 +70,32 @@ func (h *Handler) Handle(data gaapp.EventData) {
 		"event_data", string(ev.Event.Data),
 	)
 
-	l, ok := h.getLight(ed.Target)
-	if !ok {
-		slog.Info(
-			"unknown light; ignoring",
-			"light", ed.Target,
-		)
-		return
-	}
-
-	switch ed.Action {
-	case "light_on":
-		l.TurnOn()
-	case "light_on_temporarily":
-		var data LightOnTemporarilyEventData
-		if err := json.Unmarshal(ev.Event.Data, &data); err != nil {
+	for _, target := range ed.Targets.Targets() {
+		l, ok := h.getLight(target)
+		if !ok {
 			slog.Info(
-				"error unmarshalling event data",
-				"action", ed.Action,
-				"event_data", string(ev.Event.Data),
-				"error", err,
+				"unknown light; ignoring",
+				"light", target,
 			)
+			return
 		}
-		l.TurnOnTemporarily(data.Duration.Duration)
-	case "light_off":
-		l.TurnOff()
+
+		switch ed.Action {
+		case "light_on":
+			l.TurnOn()
+		case "light_on_temporarily":
+			var data LightOnTemporarilyEventData
+			if err := json.Unmarshal(ev.Event.Data, &data); err != nil {
+				slog.Info(
+					"error unmarshalling event data",
+					"action", ed.Action,
+					"event_data", string(ev.Event.Data),
+					"error", err,
+				)
+			}
+			l.TurnOnTemporarily(data.Duration.ToDuration())
+		case "light_off":
+			l.TurnOff()
+		}
 	}
 }

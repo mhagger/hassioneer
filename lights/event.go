@@ -24,36 +24,56 @@ type Event struct {
 	} `json:"event"`
 }
 
+type EventEntityIDs []string
+
+func (eids *EventEntityIDs) UnmarshalJSON(b []byte) error {
+	var one string
+	if err := json.Unmarshal(b, &one); err == nil {
+		*eids = []string{one}
+		return nil
+	}
+
+	var many []string
+	if err := json.Unmarshal(b, &many); err == nil {
+		*eids = many
+		return nil
+	}
+
+	return fmt.Errorf("invalid entity IDs: %s", string(b))
+}
+
+type EventTargets struct {
+	EntityIDs EventEntityIDs `json:"entity_id"`
+}
+
+func (ets EventTargets) Targets() []ga.Target {
+	targets := make([]ga.Target, 0, len(ets.EntityIDs))
+	for _, eid := range ets.EntityIDs {
+		targets = append(targets, ga.EntityTarget(eid))
+	}
+	return targets
+}
+
 type EventData struct {
-	Action string    `json:"action"`
-	Target ga.Target `json:"target"`
+	Action  string       `json:"action"`
+	Targets EventTargets `json:"target"`
 }
 
 type LightOnEventData struct {
 	EventData
 }
 
+// FIXME: support days (which are an optional feature; see https://www.home-assistant.io/docs/blueprint/selectors/#duration-selector).
 type Duration struct {
-	time.Duration
+	Hours   int `json:"hours"`
+	Minutes int `json:"minutes"`
+	Seconds int `json:"seconds"`
 }
 
-func (d Duration) MarshalJSON() ([]byte, error) {
-	return json.Marshal(d.Duration.String())
-}
-
-func (d *Duration) UnmarshalJSON(b []byte) error {
-	var s string
-	if err := json.Unmarshal(b, &s); err != nil {
-		return fmt.Errorf("unmarshaling duration as string: %w", err)
-	}
-
-	td, err := time.ParseDuration(s)
-	if err != nil {
-		return fmt.Errorf("unmarshaling duration from string: %w", err)
-	}
-
-	d.Duration = td
-	return nil
+func (d Duration) ToDuration() time.Duration {
+	return (time.Duration(d.Hours)*time.Hour +
+		time.Duration(d.Minutes)*time.Minute +
+		time.Duration(d.Seconds)*time.Second)
 }
 
 type LightOnTemporarilyEventData struct {
