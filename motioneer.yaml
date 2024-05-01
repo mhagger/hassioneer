@@ -1,6 +1,6 @@
 blueprint:
   name: Motioneer
-  description: "# Intermediary: configures connection from motion sensor to light(s)\n"
+  description: "Configures automation for IKEA Trådfri E1745 motion sensor to light(s)\n"
   author: mhagger
   #source_url: https://github.com/mhagger/home-automation/blob/main/motioneer.yaml
   domain: automation
@@ -9,8 +9,12 @@ blueprint:
       name: Motion sensor device
       description: The motion sensor device to use for the automation.
       selector:
-        entity:
+        device:
           filter:
+            - integration: zha
+              manufacturer: "IKEA of Sweden"
+              model: "TRADFRI motion sensor"
+          entity:
             domain: binary_sensor
     light:
       name: (Required) Light(s)
@@ -19,11 +23,13 @@ blueprint:
       selector:
         entity:
           domain:
-          - light
+            - light
           multiple: true
     duration:
       name: (Required) Time to turn light(s) on
       description: How long should lights be turned on when motion is detected?
+      default:
+        minutes: 3
       selector:
         duration:
           enable_day: false
@@ -34,11 +40,11 @@ variables:
 mode: queued
 max_exceeded: silent
 trigger:
-  - type: motion
-    platform: device
-    device_id: baaa796ab00fa99bf998fa22be57d349
-    entity_id: !input motion_sensor
-    domain: binary_sensor
+  - platform: event
+    event_type: zha_event
+    event_data:
+      device_id: '{{ motion_sensor }}'
+      command: on_with_timed_off
 action:
   - event: ahb_target_event
     event_data:
