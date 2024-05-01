@@ -3,8 +3,10 @@ package lights
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
+	"github.com/nathan-osman/go-sunrise"
 	ga "saml.dev/gome-assistant"
 	gaapp "saml.dev/gome-assistant/app"
 )
@@ -62,6 +64,36 @@ func (l *Light) run(ctx context.Context, events <-chan LightEvent) {
 	}
 }
 
+type ServiceData struct {
+	Brightness int `json:"brightness,omitempty"`
+	ColorTemp  int `json:"color_temp,omitempty"`
+}
+
+func (l *Light) turnOnServiceData() any {
+	elevation := sunrise.Elevation(
+		l.app.State.Latitude(), l.app.State.Longitude(), time.Now(),
+	)
+
+	var fraction float64
+	switch {
+	case elevation < -10.0:
+		fraction = 0
+	case elevation > 10.0:
+		fraction = 1.0
+	default:
+		fraction = (elevation - -10.0) / (10.0 - -10.0)
+	}
+
+	serviceData := ServiceData{
+		Brightness: int(255 * (0.2 + fraction*(1.0-0.2))),
+		ColorTemp:  int(2202 + fraction*(4000-2202)),
+	}
+
+	slog.Info("current elevation", "elevation", elevation, "service_data", serviceData)
+
+	return serviceData
+}
+
 type lightState interface {
 	Name() string
 
@@ -82,7 +114,7 @@ func (ls lightStateOff) Run(
 		case ev := <-events:
 			switch ev := ev.(type) {
 			case lightOnEvent:
-				response, err := l.app.Service.Light.TurnOn(l.target, nil)
+				response, err := l.app.Service.Light.TurnOn(l.target, l.turnOnServiceData())
 				if err != nil {
 					// FIXME:
 					return nil, err
@@ -91,7 +123,7 @@ func (ls lightStateOff) Run(
 				_ = response
 				return lightStateOn{}, nil
 			case lightOnTemporarilyEvent:
-				response, err := l.app.Service.Light.TurnOn(l.target, nil)
+				response, err := l.app.Service.Light.TurnOn(l.target, l.turnOnServiceData())
 				if err != nil {
 					// FIXME:
 					return nil, err
