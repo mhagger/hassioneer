@@ -3,10 +3,8 @@ package lights
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"time"
 
-	"github.com/nathan-osman/go-sunrise"
 	ga "saml.dev/gome-assistant"
 	gaapp "saml.dev/gome-assistant/app"
 )
@@ -19,13 +17,19 @@ type Light struct {
 	target ga.Target
 	name   string
 
+	lightCurve LightCurve
+
 	events chan<- LightEvent
 	timer  *time.Timer
 
 	done chan struct{}
 }
 
-func NewLight(ctx context.Context, app *gaapp.App, target ga.Target, name string) *Light {
+func NewLight(
+	ctx context.Context, app *gaapp.App,
+	target ga.Target, name string,
+	lightCurve LightCurve,
+) *Light {
 	events := make(chan LightEvent)
 
 	// Create a new timer that starts out disabled.
@@ -35,12 +39,13 @@ func NewLight(ctx context.Context, app *gaapp.App, target ga.Target, name string
 	}
 
 	l := Light{
-		app:    app,
-		target: target,
-		name:   name,
-		events: events,
-		timer:  timer,
-		done:   make(chan struct{}),
+		app:        app,
+		target:     target,
+		name:       name,
+		lightCurve: lightCurve,
+		events:     events,
+		timer:      timer,
+		done:       make(chan struct{}),
 	}
 
 	go l.run(ctx, events)
@@ -64,36 +69,6 @@ func (l *Light) run(ctx context.Context, events <-chan LightEvent) {
 	}
 }
 
-type ServiceData struct {
-	Brightness int `json:"brightness,omitempty"`
-	ColorTemp  int `json:"color_temp,omitempty"`
-}
-
-func (l *Light) turnOnServiceData() any {
-	elevation := sunrise.Elevation(
-		l.app.State.Latitude(), l.app.State.Longitude(), time.Now(),
-	)
-
-	var fraction float64
-	switch {
-	case elevation < -10.0:
-		fraction = 0
-	case elevation > 10.0:
-		fraction = 1.0
-	default:
-		fraction = (elevation - -10.0) / (10.0 - -10.0)
-	}
-
-	serviceData := ServiceData{
-		Brightness: int(255 * (0.2 + fraction*(1.0-0.2))),
-		ColorTemp:  int(2202 + fraction*(4000-2202)),
-	}
-
-	slog.Info("current elevation", "elevation", elevation, "service_data", serviceData)
-
-	return serviceData
-}
-
 type lightState interface {
 	Name() string
 
@@ -114,7 +89,9 @@ func (ls lightStateOff) Run(
 		case ev := <-events:
 			switch ev := ev.(type) {
 			case lightOnEvent:
-				response, err := l.app.Service.Light.TurnOn(l.target, l.turnOnServiceData())
+				response, err := l.app.Service.Light.TurnOn(
+					l.target, l.lightCurve.GetServiceData(),
+				)
 				if err != nil {
 					// FIXME:
 					return nil, err
@@ -123,7 +100,9 @@ func (ls lightStateOff) Run(
 				_ = response
 				return lightStateOn{}, nil
 			case lightOnTemporarilyEvent:
-				response, err := l.app.Service.Light.TurnOn(l.target, l.turnOnServiceData())
+				response, err := l.app.Service.Light.TurnOn(
+					l.target, l.lightCurve.GetServiceData(),
+				)
 				if err != nil {
 					// FIXME:
 					return nil, err

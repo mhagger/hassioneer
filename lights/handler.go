@@ -38,7 +38,7 @@ func (h *Handler) AddLight(target ga.Target, name string) error {
 	h.lock.Lock()
 	defer h.lock.Unlock()
 
-	l := NewLight(h.ctx, h.app, target, name)
+	l := NewLight(h.ctx, h.app, target, name, DefaultLightCurve(h.app))
 	h.lights[target] = l
 	return nil
 }
