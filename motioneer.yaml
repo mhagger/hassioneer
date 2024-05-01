@@ -43,7 +43,8 @@ trigger:
   - platform: event
     event_type: zha_event
     event_data:
-      device_id: '{{ motion_sensor }}'
+      # Remember: variables don't work here.
+      device_id: !input motion_sensor
       command: on_with_timed_off
 action:
   - event: ahb_target_event
