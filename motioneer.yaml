@@ -1,0 +1,49 @@
+blueprint:
+  name: Motioneer
+  description: "# Intermediary: configures connection from motion sensor to light(s)\n"
+  author: mhagger
+  #source_url: https://github.com/mhagger/home-automation/blob/main/motioneer.yaml
+  domain: automation
+  input:
+    motion_sensor:
+      name: Motion sensor device
+      description: The motion sensor device to use for the automation.
+      selector:
+        entity:
+          filter:
+            domain: binary_sensor
+    light:
+      name: (Required) Light(s)
+      description: Light which will be controlled with this automation.
+        The light must also be registered with the hassioneer add-on.
+      selector:
+        entity:
+          domain:
+          - light
+          multiple: true
+    duration:
+      name: (Required) Time to turn light(s) on
+      description: How long should lights be turned on when motion is detected?
+      selector:
+        duration:
+          enable_day: false
+variables:
+  motion_sensor: !input motion_sensor
+  light: !input light
+  duration: !input duration
+mode: queued
+max_exceeded: silent
+trigger:
+  - type: motion
+    platform: device
+    device_id: baaa796ab00fa99bf998fa22be57d349
+    entity_id: !input motion_sensor
+    domain: binary_sensor
+action:
+  - event: ahb_target_event
+    event_data:
+      action: light_on_temporarily
+      target:
+        entity_id: '{{ light }}'
+      duration: '{{ duration }}'
+mode: single
