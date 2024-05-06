@@ -130,6 +130,12 @@ func (ls lightStateOn) Name() string { return "On" }
 func (ls lightStateOn) Run(
 	ctx context.Context, l *Light, events <-chan LightEvent,
 ) (lightState, error) {
+	l.timer.Reset(1 * time.Minute)
+	defer func() {
+		if !l.timer.Stop() {
+			<-l.timer.C
+		}
+	}()
 	for {
 		select {
 		case ev := <-events:
@@ -151,6 +157,14 @@ func (ls lightStateOn) Run(
 			case lightColorStepEvent:
 			default:
 			}
+		case <-l.timer.C:
+			// Adjust the brightness every minute:
+			l.timer.Reset(1 * time.Minute)
+			err := l.UpdateBrightness()
+			if err != nil {
+				// FIXME:
+				return nil, err
+			}
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
@@ -168,6 +182,7 @@ func (ls lightStateTemporarilyOn) Name() string {
 func (ls lightStateTemporarilyOn) Run(
 	ctx context.Context, l *Light, events <-chan LightEvent,
 ) (lightState, error) {
+	// FIXME: should adjust the color temperature in this state, too.
 	l.timer.Reset(time.Until(ls.expiration))
 	for {
 		select {
@@ -287,4 +302,17 @@ func (l *Light) ColorDown(step float64) {
 	case l.events <- lightColorStepEvent{step: -step}:
 	case <-l.done:
 	}
+}
+
+func (l Light) UpdateBrightness() error {
+	response, err := l.app.Service.Light.TurnOn(
+		l.target, l.lightCurve.GetServiceData(),
+	)
+	if err != nil {
+		// FIXME:
+		return err
+	}
+	// FIXME:
+	_ = response
+	return nil
 }
