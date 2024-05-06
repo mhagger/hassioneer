@@ -3,6 +3,7 @@ package lights
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"sync"
 
@@ -26,6 +27,51 @@ func NewHandler(ctx context.Context, app *gaapp.App) *Handler {
 	}
 }
 
+// resolveLight resolves `target`, which might be a group, into the
+// individual light entities that it encompasses.
+func (h *Handler) resolveLight(target ga.Target) ([]ga.Target, error) {
+	var targets []ga.Target
+	if target.DeviceID != "" {
+		targets = append(targets, ga.DeviceTarget(target.DeviceID))
+	}
+	if target.EntityID != "" {
+		slog.Info("Resolving entity", "entity", target.EntityID)
+		state, err := h.app.State.Get(target.EntityID)
+		if err != nil {
+			return nil, fmt.Errorf("getting state of entity %s: %w", target.EntityID, err)
+		}
+		if true {
+			b, err := json.Marshal(state)
+			if err != nil {
+				panic(err)
+			}
+			slog.Info(
+				"Entity state",
+				"entity", target.EntityID,
+				"state", state,
+				"json", string(b),
+			)
+		}
+		if entityIDs, ok := state.Attributes["entity_id"].([]any); ok {
+			for _, entityIDAny := range entityIDs {
+				if entityID, ok := entityIDAny.(string); ok {
+					slog.Info(
+						"Resolved to",
+						"entity", target.EntityID,
+						"subentity", entityID,
+					)
+					targets = append(targets, ga.EntityTarget(entityID))
+				}
+			}
+		} else {
+			slog.Info("Using directly", "entity", target.EntityID)
+			targets = append(targets, ga.EntityTarget(target.EntityID))
+		}
+	}
+
+	return targets, nil
+}
+
 func (h *Handler) getLight(target ga.Target) (*Light, bool) {
 	h.lock.RLock()
 	defer h.lock.RUnlock()
@@ -35,11 +81,24 @@ func (h *Handler) getLight(target ga.Target) (*Light, bool) {
 }
 
 func (h *Handler) AddLight(target ga.Target, name string) error {
+	targets, err := h.resolveLight(target)
+	if err != nil {
+		return fmt.Errorf("resolving light target '%s': %w", target, err)
+	}
+
 	h.lock.Lock()
 	defer h.lock.Unlock()
 
-	l := NewLight(h.ctx, h.app, target, name, DefaultLightCurve(h.app))
-	h.lights[target] = l
+	for _, t := range targets {
+		if _, ok := h.lights[t]; ok {
+			slog.Warn("light already specified; ignored", "target", t)
+			continue
+		}
+		l := NewLight(h.ctx, h.app, t, name, DefaultLightCurve(h.app))
+		h.lights[t] = l
+		slog.Info("managing light", "light", t)
+	}
+
 	return nil
 }
 
@@ -70,16 +129,34 @@ func (h *Handler) Handle(data gaapp.EventData) {
 		"event_data", string(ev.Event.Data),
 	)
 
+	var lights []*Light
 	for _, target := range ed.Targets.Targets() {
-		l, ok := h.getLight(target)
-		if !ok {
-			slog.Info(
-				"unknown light; ignoring",
-				"light", target,
+		ts, err := h.resolveLight(target)
+		if err != nil {
+			slog.Warn(
+				"Error resolving light target; ignoring",
+				"target", target,
+				"error", err,
 			)
-			return
+			continue
 		}
 
+		for _, t := range ts {
+			l, ok := h.getLight(t)
+			if !ok {
+				slog.Info(
+					"unknown light; ignoring",
+					"light", t,
+				)
+				return
+			}
+
+			slog.Info("event for light", "action", ed.Action, "target", t)
+			lights = append(lights, l)
+		}
+	}
+
+	for _, l := range lights {
 		switch ed.Action {
 		case "light_on":
 			l.TurnOn()
