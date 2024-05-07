@@ -173,6 +173,50 @@ func (h *Handler) Handle(data gaapp.EventData) {
 			l.TurnOnTemporarily(data.Duration.ToDuration())
 		case "light_off":
 			l.TurnOff()
+		case "light_brightness_up":
+			var data LightBrightnessChangeData
+			if err := json.Unmarshal(ev.Event.Data, &data); err != nil {
+				slog.Info(
+					"error unmarshalling event data",
+					"action", ed.Action,
+					"event_data", string(ev.Event.Data),
+					"error", err,
+				)
+			}
+			l.BrightnessUp(data.Step)
+		case "light_brightness_down":
+			var data LightBrightnessChangeData
+			if err := json.Unmarshal(ev.Event.Data, &data); err != nil {
+				slog.Info(
+					"error unmarshalling event data",
+					"action", ed.Action,
+					"event_data", string(ev.Event.Data),
+					"error", err,
+				)
+			}
+			l.BrightnessDown(data.Step)
+		case "light_color_up":
+			var data LightColorChangeData
+			if err := json.Unmarshal(ev.Event.Data, &data); err != nil {
+				slog.Info(
+					"error unmarshalling event data",
+					"action", ed.Action,
+					"event_data", string(ev.Event.Data),
+					"error", err,
+				)
+			}
+			l.ColorUp(data.Step)
+		case "light_color_down":
+			var data LightColorChangeData
+			if err := json.Unmarshal(ev.Event.Data, &data); err != nil {
+				slog.Info(
+					"error unmarshalling event data",
+					"action", ed.Action,
+					"event_data", string(ev.Event.Data),
+					"error", err,
+				)
+			}
+			l.ColorDown(data.Step)
 		}
 	}
 }

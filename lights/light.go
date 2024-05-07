@@ -112,6 +112,7 @@ func (ls lightStateOff) Run(
 				expiration := time.Now().Add(ev.duration)
 				return lightStateTemporarilyOn{expiration: expiration}, nil
 			case lightBrightnessStepEvent:
+				// FIXME: maybe turn light on if it is a brightness increase?
 			case lightColorStepEvent:
 			case lightOffEvent:
 			default:
@@ -154,7 +155,9 @@ func (ls lightStateOn) Run(
 				_ = response
 				return lightStateOff{}, nil
 			case lightBrightnessStepEvent:
+				// FIXME
 			case lightColorStepEvent:
+				// FIXME
 			default:
 			}
 		case <-l.timer.C:
@@ -216,7 +219,9 @@ func (ls lightStateTemporarilyOn) Run(
 				_ = response
 				return lightStateOff{}, nil
 			case lightBrightnessStepEvent:
+				// FIXME
 			case lightColorStepEvent:
+				// FIXME
 			default:
 			}
 		case <-l.timer.C:
@@ -272,18 +277,19 @@ type lightBrightnessStepEvent struct {
 	step float64
 }
 
-func (l *Light) BrightnessUp(step float64) {
+func (l *Light) BrightnessStep(step float64) {
 	select {
 	case l.events <- lightBrightnessStepEvent{step: step}:
 	case <-l.done:
 	}
 }
 
+func (l *Light) BrightnessUp(step float64) {
+	l.BrightnessStep(step)
+}
+
 func (l *Light) BrightnessDown(step float64) {
-	select {
-	case l.events <- lightBrightnessStepEvent{step: -step}:
-	case <-l.done:
-	}
+	l.BrightnessStep(-step)
 }
 
 type lightColorStepEvent struct {

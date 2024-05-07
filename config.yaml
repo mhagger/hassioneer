@@ -32,17 +32,18 @@ options:
       device_id: 878fae3dbfd3830a6f99fe73f5dd7c8e
     - name: "Example remote 2"
       device_id: 939476e48ddcd135d732bed8660ea998
+  light_curves:
+    - name: cellar-office
+      type: solar-elevation
+      interpolation:
+        - elevation: -10
+          brightness: 0.3
+          color_temp: 2202
+        - elevation: 20
+          brightness: 1
+          color_temp: 4000
   lights:
     - name: cellar office ceiling lights
-      entity_id: light.cellar_office_ceiling_light_1_light
-      # * `elevation` is in degrees.
-      # * `brightness` is a fraction of the full brightness.
-      # * `color_temp` is the color temperature in degrees set at or
-      #   beyond the min/max elevation. This value is passed to
-      #   `light.turn_on` as its `color_temp` parameter.
-      circadian_max_elevation: 20.0
-      circadian_max_brightness: 1.0
-      circadian_max_color_temp: 4000
-      circadian_min_elevation: 0.0
-      circadian_min_brightness: 0.05
-      circadian_min_color_temp: 2202
+      entity_id: light.cellar_office_ceiling_lights
+    - name: upstairs hall ceiling light
+      entity_id: light.upstairs_hall_ceiling_light_light_2

@@ -84,3 +84,11 @@ type LightOnTemporarilyEventData struct {
 type LightOffEventData struct {
 	EventData
 }
+
+type LightBrightnessChangeData struct {
+	Step float64 `json:"step"`
+}
+
+type LightColorChangeData struct {
+	Step float64 `json:"step"`
+}
