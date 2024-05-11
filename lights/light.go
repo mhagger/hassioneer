@@ -2,6 +2,7 @@ package lights
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -16,6 +17,8 @@ type Light struct {
 
 	target ga.Target
 
+	attributes LightAttributes
+
 	lightCurve LightCurve
 
 	events chan<- LightEvent
@@ -26,7 +29,7 @@ type Light struct {
 
 func NewLight(
 	ctx context.Context, app *gaapp.App, target ga.Target, lightCurve LightCurve,
-) *Light {
+) (*Light, error) {
 	events := make(chan LightEvent)
 
 	// Create a new timer that starts out disabled.
@@ -35,25 +38,39 @@ func NewLight(
 		<-timer.C
 	}
 
+	// Read the light's current state:
+	state, err := app.State.Get(target.EntityID)
+	if err != nil {
+		return nil, fmt.Errorf("getting light state: %w", err)
+	}
+
+	// Parse out the light's attributes:
+	var lightEntity LightEntity
+	json.Unmarshal(state.Raw, lightEntity)
+
 	l := Light{
 		app:        app,
 		target:     target,
+		attributes: lightEntity.Attributes,
 		lightCurve: lightCurve,
 		events:     events,
 		timer:      timer,
 		done:       make(chan struct{}),
 	}
 
-	go l.run(ctx, events)
+	go l.run(ctx, events, state.State == "on")
 
-	return &l
+	return &l, nil
 }
 
-func (l *Light) run(ctx context.Context, events <-chan LightEvent) {
+func (l *Light) run(ctx context.Context, events <-chan LightEvent, on bool) {
 	defer close(l.done)
 
 	// FIXME: initialize the state correctly.
 	var state lightState = lightStateOff{}
+	if on {
+		state = lightStateOn{}
+	}
 
 	for {
 		var err error

@@ -92,3 +92,40 @@ type LightBrightnessChangeData struct {
 type LightColorChangeData struct {
 	Step float64 `json:"step"`
 }
+
+type HueSaturationColor [2]int
+type RGBColor [3]int
+type XYColor [2]int
+
+type LightAttributes struct {
+	MinColorTempKelvin string `json:"min_color_temp_kelvin,omitempty"`
+	MaxColorTempKelvin string `json:"max_color_temp_kelvin,omitempty"`
+
+	MinMireds int `json:"min_mireds,omitempty"`
+	MaxMireds int `json:"max_mireds,omitempty"`
+
+	SupportedColorModes []string `json:"supported_color_modes"`
+
+	ColorMode       string              `json:"color_mode"`
+	Brightness      int                 `json:"brightness"` // 1-255
+	ColorTempKelvin int                 `json:"color_temp_kelvin"`
+	ColorTemp       int                 `json:"color_temp"`
+	HSColor         *HueSaturationColor `json:"hs_color,omitempty"`
+	RGBColor        *RGBColor           `json:"rgb_color,omitempty"`
+	XYColor         *XYColor            `json:"xy_color,omitempty"`
+
+	OffWithTransition bool `json:"off_with_transition"`
+	OffBrightness     *int `json:"off_brightness,omitempty"`
+
+	Icon         *string `json:"icon,omitempty"`
+	FriendlyName *string `json:"friendly_name,omitempty"`
+
+	SupportedFeatures int `json:"supported_features"`
+}
+
+type LightEntity struct {
+	EntityID    string          `json:"entity_id"`
+	State       string          `json:"state"` // E.g., "on", "off"
+	Attributes  LightAttributes `json:"attributes"`
+	LastChanged string          `json:"last_changed"` // E.e., "2024-05-06T07:40:52.46033Z"
+}

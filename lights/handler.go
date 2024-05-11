@@ -80,7 +80,7 @@ func (h *Handler) getLight(target ga.Target) (*Light, bool) {
 	return dh, ok
 }
 
-func (h *Handler) AddLight(target ga.Target, name string) error {
+func (h *Handler) AddLight(target ga.Target) error {
 	targets, err := h.resolveLight(target)
 	if err != nil {
 		return fmt.Errorf("resolving light target '%s': %w", target, err)
@@ -94,7 +94,11 @@ func (h *Handler) AddLight(target ga.Target, name string) error {
 			slog.Warn("light already specified; ignored", "target", t)
 			continue
 		}
-		l := NewLight(h.ctx, h.app, t, name, DefaultLightCurve(h.app))
+		l, err := NewLight(h.ctx, h.app, t, DefaultLightCurve(h.app))
+		if err != nil {
+			slog.Error("Error reading light state", "target", t, "error", err)
+			continue
+		}
 		h.lights[t] = l
 		slog.Info("managing light", "light", t)
 	}
