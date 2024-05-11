@@ -11,6 +11,7 @@ arch:
   - i386
 homeassistant_api: true
 schema:
+  loglevel: str
   buttons:
     - name: str
       device_id: str?
@@ -27,6 +28,7 @@ schema:
       circadian_min_brightness: float?
       circadian_min_color_temp: float?
 options:
+  loglevel: WARN
   buttons:
     - name: "Example remote 1"
       device_id: 878fae3dbfd3830a6f99fe73f5dd7c8e

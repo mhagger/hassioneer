@@ -77,6 +77,13 @@ func main() {
 
 	slog.Info("options read", "options", options)
 
+	if options.LogLevel != nil {
+		logHandler := slog.NewTextHandler(
+			os.Stderr, &slog.HandlerOptions{Level: options.LogLevel},
+		)
+		slog.SetDefault(slog.New(logHandler))
+	}
+
 	connectCtx, connectCancel := context.WithTimeout(ctx, 3*time.Second)
 	defer connectCancel()
 	app, err := gaapp.NewAppFromConfig(connectCtx, config)
@@ -122,8 +129,9 @@ func main() {
 }
 
 type Options struct {
-	Buttons []Button `json:"buttons"`
-	Lights  []Light  `json:"lights"`
+	LogLevel *slog.Level `json:"loglevel,omitempty"`
+	Buttons  []Button    `json:"buttons"`
+	Lights   []Light     `json:"lights"`
 }
 
 type Button struct {
