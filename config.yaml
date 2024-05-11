@@ -43,7 +43,5 @@ options:
           brightness: 1
           color_temp: 4000
   lights:
-    - name: cellar office ceiling lights
-      entity_id: light.cellar_office_ceiling_lights
-    - name: upstairs hall ceiling light
-      entity_id: light.upstairs_hall_ceiling_light_light_2
+    - entity_id: light.cellar_office_ceiling_lights
+    - entity_id: light.upstairs_hall_ceiling_light_light_2

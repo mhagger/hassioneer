@@ -15,7 +15,6 @@ type Light struct {
 	app *gaapp.App
 
 	target ga.Target
-	name   string
 
 	lightCurve LightCurve
 
@@ -26,9 +25,7 @@ type Light struct {
 }
 
 func NewLight(
-	ctx context.Context, app *gaapp.App,
-	target ga.Target, name string,
-	lightCurve LightCurve,
+	ctx context.Context, app *gaapp.App, target ga.Target, lightCurve LightCurve,
 ) *Light {
 	events := make(chan LightEvent)
 
@@ -41,7 +38,6 @@ func NewLight(
 	l := Light{
 		app:        app,
 		target:     target,
-		name:       name,
 		lightCurve: lightCurve,
 		events:     events,
 		timer:      timer,

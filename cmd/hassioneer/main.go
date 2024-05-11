@@ -97,7 +97,7 @@ func main() {
 
 	lh := lights.NewHandler(ctx, app)
 	for _, light := range options.Lights {
-		lh.AddLight(ga.EntityTarget(light.EntityID), light.Name)
+		lh.AddLight(ga.EntityTarget(light.EntityID))
 	}
 
 	app.RegisterEventListener(
@@ -122,7 +122,6 @@ type Button struct {
 }
 
 type Light struct {
-	Name     string `json:"name"`
 	EntityID string `json:"entity_id"`
 }
 
