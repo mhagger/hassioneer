@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/sync/errgroup"
 	ga "saml.dev/gome-assistant"
 	gaapp "saml.dev/gome-assistant/app"
 
@@ -76,7 +77,7 @@ func main() {
 
 	slog.Info("options read", "options", options)
 
-	connectCtx, connectCancel := context.WithTimeout(ctx, time.Second*3)
+	connectCtx, connectCancel := context.WithTimeout(ctx, 3*time.Second)
 	defer connectCancel()
 	app, err := gaapp.NewAppFromConfig(connectCtx, config)
 	if err != nil {
@@ -85,6 +86,13 @@ func main() {
 	}
 
 	defer app.Close()
+
+	var eg errgroup.Group
+	eg.Go(func() error {
+		return app.Start(ctx)
+	})
+
+	<-app.Ready()
 
 	zh := zha.NewHandler(ctx, app)
 	app.RegisterEventListener(
@@ -108,7 +116,9 @@ func main() {
 			Build(),
 	)
 
-	app.Start(ctx)
+	if err := eg.Wait(); err != nil {
+		slog.Error("Error returned by application", "error", err)
+	}
 }
 
 type Options struct {
