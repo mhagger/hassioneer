@@ -77,12 +77,23 @@ func main() {
 
 	slog.Info("options read", "options", options)
 
-	if options.LogLevel != nil {
-		logHandler := slog.NewTextHandler(
-			os.Stderr, &slog.HandlerOptions{Level: options.LogLevel},
-		)
-		slog.SetDefault(slog.New(logHandler))
+	logOptions := slog.HandlerOptions{
+		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+			if a.Key != slog.TimeKey {
+				return a
+			}
+			t := a.Value.Time()
+			a.Value = slog.StringValue(t.Format("2006-01-02T15:04:05.999999Z07:00"))
+			return a
+		},
 	}
+	if options.LogLevel != nil {
+		logOptions.Level = options.LogLevel
+	}
+	logHandler := slog.NewTextHandler(
+		os.Stderr, &logOptions,
+	)
+	slog.SetDefault(slog.New(logHandler))
 
 	connectCtx, connectCancel := context.WithTimeout(ctx, 3*time.Second)
 	defer connectCancel()
