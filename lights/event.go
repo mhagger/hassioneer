@@ -6,16 +6,17 @@ import (
 	"time"
 
 	ga "saml.dev/gome-assistant"
+	"saml.dev/gome-assistant/websocket"
 )
 
 type Event struct {
 	ID    int64  `json:"id"`
 	Type  string `json:"type"`
 	Event struct {
-		EventType string          `json:"event_type"`
-		Data      json.RawMessage `json:"data"`
-		Origin    string          `json:"origin"`
-		TimeFired string          `json:"time_fired"`
+		EventType string               `json:"event_type"`
+		Data      websocket.RawMessage `json:"data"`
+		Origin    string               `json:"origin"`
+		TimeFired string               `json:"time_fired"`
 		Context   struct {
 			ID       string  `json:"id"`
 			ParentID *string `json:"parent_id"`
