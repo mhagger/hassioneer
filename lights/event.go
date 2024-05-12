@@ -94,26 +94,26 @@ type LightColorChangeData struct {
 	Step float64 `json:"step"`
 }
 
-type HueSaturationColor [2]int
+type HueSaturationColor [2]float64
 type RGBColor [3]int
-type XYColor [2]int
+type XYColor [2]float64
 
 type LightAttributes struct {
-	MinColorTempKelvin string `json:"min_color_temp_kelvin,omitempty"`
-	MaxColorTempKelvin string `json:"max_color_temp_kelvin,omitempty"`
+	MinColorTempKelvin int `json:"min_color_temp_kelvin,omitempty"`
+	MaxColorTempKelvin int `json:"max_color_temp_kelvin,omitempty"`
 
 	MinMireds int `json:"min_mireds,omitempty"`
 	MaxMireds int `json:"max_mireds,omitempty"`
 
-	SupportedColorModes []string `json:"supported_color_modes"`
+	SupportedColorModes *[]string `json:"supported_color_modes"`
 
-	ColorMode       string              `json:"color_mode"`
-	Brightness      int                 `json:"brightness"` // 1-255
-	ColorTempKelvin int                 `json:"color_temp_kelvin"`
-	ColorTemp       int                 `json:"color_temp"`
-	HSColor         *HueSaturationColor `json:"hs_color,omitempty"`
-	RGBColor        *RGBColor           `json:"rgb_color,omitempty"`
-	XYColor         *XYColor            `json:"xy_color,omitempty"`
+	ColorMode       *string             `json:"color_mode"`
+	Brightness      *int                `json:"brightness"` // 1-255
+	ColorTempKelvin *int                `json:"color_temp_kelvin"`
+	ColorTemp       *int                `json:"color_temp"`
+	HSColor         *HueSaturationColor `json:"hs_color"`
+	RGBColor        *RGBColor           `json:"rgb_color"`
+	XYColor         *XYColor            `json:"xy_color"`
 
 	OffWithTransition bool `json:"off_with_transition"`
 	OffBrightness     *int `json:"off_brightness,omitempty"`
