@@ -46,4 +46,12 @@ options:
           color_temp: 4000
   lights:
     - entity_id: light.cellar_office_ceiling_lights
+      light_curve: cellar_office
     - entity_id: light.upstairs_hall_ceiling_light_light_2
+      light_curve: hallway
+    - entity_id: light.stairs_up_lights
+      light_curve: stairs
+    - entity_id: light.entryway_ceiling_lights
+      light_curve: hallway
+    - entity_id: light.ground_floor_bathroom_ceiling_light
+      light_curve: bathroom

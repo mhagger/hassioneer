@@ -124,9 +124,31 @@ type LightAttributes struct {
 	SupportedFeatures int `json:"supported_features"`
 }
 
-type LightEntity struct {
+type Entity struct {
 	EntityID    string          `json:"entity_id"`
 	State       string          `json:"state"` // E.g., "on", "off"
 	Attributes  LightAttributes `json:"attributes"`
 	LastChanged string          `json:"last_changed"` // E.e., "2024-05-06T07:40:52.46033Z"
+}
+
+type CompressedEntityState struct {
+	State       string          `json:"s"`
+	Attributes  LightAttributes `json:"a"`
+	Context     any             `json:"c"`
+	LastChanged float64         `json:"lc"`
+}
+
+type CompressedEntityChange struct {
+	Additions CompressedEntityState `json:"+,omitempty"`
+	Removals  CompressedEntityState `json:"-,omitempty"`
+}
+
+type CompressedStateChangedMessage struct {
+	websocket.BaseMessage
+	Event struct {
+		Added   map[string]CompressedEntityState  `json:"a,omitempty"`
+		Changed map[string]CompressedEntityChange `json:"c,omitempty"`
+		// What's stored for removals?
+		//Removed map[string]FIXME `json:"r,omitempty"`
+	} `json:"event"`
 }

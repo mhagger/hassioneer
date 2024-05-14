@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
+	"sync"
 	"time"
 
 	ga "saml.dev/gome-assistant"
 	gaapp "saml.dev/gome-assistant/app"
+	"saml.dev/gome-assistant/websocket"
 )
 
 type LightEvent any
@@ -17,12 +20,17 @@ type Light struct {
 
 	target ga.Target
 
-	attributes LightAttributes
+	state Entity
 
 	lightCurve LightCurve
 
+	subscription websocket.Subscription
+
 	events chan<- LightEvent
 	timer  *time.Timer
+
+	initializedOnce sync.Once
+	initialized     chan struct{}
 
 	done chan struct{}
 }
@@ -30,7 +38,7 @@ type Light struct {
 func NewLight(
 	ctx context.Context, app *gaapp.App, target ga.Target, lightCurve LightCurve,
 ) (*Light, error) {
-	events := make(chan LightEvent)
+	events := make(chan LightEvent, 5)
 
 	// Create a new timer that starts out disabled.
 	timer := time.NewTimer(1 * time.Hour)
@@ -45,17 +53,22 @@ func NewLight(
 	}
 
 	// Parse out the light's attributes:
-	var lightEntity LightEntity
+	var lightEntity Entity
 	json.Unmarshal(state.Raw, lightEntity)
 
 	l := Light{
-		app:        app,
-		target:     target,
-		attributes: lightEntity.Attributes,
-		lightCurve: lightCurve,
-		events:     events,
-		timer:      timer,
-		done:       make(chan struct{}),
+		app:         app,
+		target:      target,
+		state:       lightEntity,
+		lightCurve:  lightCurve,
+		events:      events,
+		timer:       timer,
+		initialized: make(chan struct{}),
+		done:        make(chan struct{}),
+	}
+
+	if err := l.subscribeEntity(); err != nil {
+		return nil, fmt.Errorf("subscribing to light changes: %w", err)
 	}
 
 	go l.run(ctx, events, state.State == "on")
@@ -102,32 +115,46 @@ func (ls lightStateOff) Run(
 		case ev := <-events:
 			switch ev := ev.(type) {
 			case lightOnEvent:
-				response, err := l.app.Service.Light.TurnOn(
+				_, err := l.app.Service.Light.TurnOn(
 					l.target, l.lightCurve.GetServiceData(),
 				)
 				if err != nil {
-					// FIXME:
-					return nil, err
+					slog.Error("failed to turn on light", "error", err)
+					continue
 				}
-				// FIXME:
-				_ = response
 				return lightStateOn{}, nil
 			case lightOnTemporarilyEvent:
-				response, err := l.app.Service.Light.TurnOn(
+				_, err := l.app.Service.Light.TurnOn(
 					l.target, l.lightCurve.GetServiceData(),
 				)
 				if err != nil {
-					// FIXME:
-					return nil, err
+					slog.Error("failed to turn on light", "error", err)
+					continue
 				}
-				// FIXME:
-				_ = response
 				expiration := time.Now().Add(ev.duration)
 				return lightStateTemporarilyOn{expiration: expiration}, nil
 			case lightBrightnessStepEvent:
 				// FIXME: maybe turn light on if it is a brightness increase?
 			case lightColorStepEvent:
+				// Do nothing.
 			case lightOffEvent:
+				// Light is already off. Do nothing.
+			case lightStateChangedEvent:
+				oldState := l.state.State
+				newState := ev.msg.Event.Changed[l.target.EntityID].Additions.State
+				if oldState == "off" && newState == "on" {
+					// Light turned on via some other mechanism.
+					// Switch to the correct brightness, then
+					// transition to "on" mode.
+					_, err := l.app.Service.Light.TurnOn(
+						l.target, l.lightCurve.GetServiceData(),
+					)
+					if err != nil {
+						slog.Error("failed to reinitialize light", "error", err)
+						continue
+					}
+					return lightStateOn{}, nil
+				}
 			default:
 			}
 		case <-ctx.Done():
@@ -153,7 +180,7 @@ func (ls lightStateOn) Run(
 	for {
 		select {
 		case ev := <-events:
-			switch ev.(type) {
+			switch ev := ev.(type) {
 			case lightOnEvent:
 				// The light is already on.
 			case lightOnTemporarilyEvent:
@@ -171,6 +198,15 @@ func (ls lightStateOn) Run(
 				// FIXME
 			case lightColorStepEvent:
 				// FIXME
+			case lightStateChangedEvent:
+				oldState := l.state.State
+				newState := ev.msg.Event.Changed[l.target.EntityID].Additions.State
+				if oldState == "on" && newState == "off" {
+					// Light turned off via some other mechanism.
+					// Transition to "off" mode.
+					return lightStateOff{}, nil
+				}
+				// FIXME: handle with autonomous brightness changes.
 			default:
 			}
 		case <-l.timer.C:
@@ -235,6 +271,15 @@ func (ls lightStateTemporarilyOn) Run(
 				// FIXME
 			case lightColorStepEvent:
 				// FIXME
+			case lightStateChangedEvent:
+				oldState := l.state.State
+				newState := ev.msg.Event.Changed[l.target.EntityID].Additions.State
+				if oldState == "on" && newState == "off" {
+					// Light turned off via some other mechanism.
+					// Transition to "off" mode.
+					return lightStateOff{}, nil
+				}
+				// FIXME: handle with autonomous brightness changes.
 			default:
 			}
 		case <-l.timer.C:
@@ -335,3 +380,167 @@ func (l Light) UpdateBrightness() error {
 	_ = response
 	return nil
 }
+
+type subscribeEntitiesRequest struct {
+	websocket.BaseMessage
+	EntityIDs []string `json:"entity_ids"`
+}
+
+func (l *Light) subscribeEntity() error {
+	ctx, cancel := context.WithTimeout(context.TODO(), 10*time.Second)
+	defer cancel()
+
+	e := subscribeEntitiesRequest{
+		BaseMessage: websocket.BaseMessage{
+			Type: "subscribe_entities",
+		},
+		EntityIDs: []string{l.target.EntityID},
+	}
+
+	_, subscription, err := l.app.Subscribe(ctx, &e, l.stateChanged)
+	if err != nil {
+		return err
+	}
+
+	l.subscription = subscription
+
+	return nil
+}
+
+type lightStateChangedEvent struct {
+	msg CompressedStateChangedMessage
+}
+
+func (l *Light) stateChanged(msg websocket.Message) {
+	var scMsg CompressedStateChangedMessage
+	if err := json.Unmarshal(msg.Raw, &scMsg); err != nil {
+		slog.Error(
+			"error unmarshaling light change event",
+			"msg", string(msg.Raw),
+			"error", err,
+		)
+		return
+	}
+
+	select {
+	case l.events <- lightStateChangedEvent{msg: scMsg}:
+	case <-l.done:
+	}
+}
+
+// Three `state_changed` events for one light as it got subscribed to
+// then I turned it off then on again:
+//
+//	{
+//	  "id": 5,
+//	  "type": "event",
+//	  "event": {
+//	    "a": {
+//	      "light.cellar_office_ceiling_light_3_light_3": {
+//	        "s": "on",
+//	        "a": {
+//	          "min_color_temp_kelvin": 2202,
+//	          "max_color_temp_kelvin": 4000,
+//	          "min_mireds": 250,
+//	          "max_mireds": 454,
+//	          "supported_color_modes": [
+//	            "color_temp"
+//	          ],
+//	          "color_mode": "color_temp",
+//	          "brightness": 254,
+//	          "color_temp_kelvin": 4000,
+//	          "color_temp": 250,
+//	          "hs_color": [
+//	            26.812,
+//	            34.87
+//	          ],
+//	          "rgb_color": [
+//	            255,
+//	            205,
+//	            166
+//	          ],
+//	          "xy_color": [
+//	            0.421,
+//	            0.364
+//	          ],
+//	          "off_with_transition": false,
+//	          "off_brightness": null,
+//	          "icon": "mdi:track-light",
+//	          "friendly_name": "Cellar office overhead light 3",
+//	          "supported_features": 40
+//	        },
+//	        "c": {
+//	          "id": "01HXPQ451HS7Y1RJBXG4B6BKX7",
+//	          "parent_id": null,
+//	          "user_id": "c73c4aac65e944c5a4b1724a74997d19"
+//	        },
+//	        "lc": 1715528144.26796
+//	      }
+//	    }
+//	  }
+//	}
+//
+//	{
+//	  "id": 5
+//	  "type": "event",
+//	  "event": {
+//	    "c": {
+//	      "light.cellar_office_ceiling_light_3_light_3": {
+//	        "+": {
+//	          "s": "off",
+//	          "lc": 1715528422.144933,
+//	          "c": {
+//	            "user_id": "3959c8e9725e48a7aa65441fb6fdbf34",
+//	            "id": "01HXPQCMMWPTHX3AZ9K9N2C79R"
+//	          },
+//	          "a": {
+//	            "color_mode": null,
+//	            "brightness": null,
+//	            "color_temp_kelvin": null,
+//	            "color_temp": null,
+//	            "hs_color": null,
+//	            "rgb_color": null,
+//	            "xy_color": null,
+//	            "off_brightness": 254
+//	          }
+//	        }
+//	      }
+//	    }
+//	  },
+//	}
+//
+//	{
+//	  "id": 5
+//	  "type": "event",
+//	  "event": {
+//	    "c": {
+//	      "light.cellar_office_ceiling_light_3_light_3": {
+//	        "+": {
+//	          "s": "on",
+//	          "lc": 1715528423.628776,
+//	          "c": "01HXPQCP2RS7AFHC1R7KZDDVFB",
+//	          "a": {
+//	            "color_mode": "color_temp",
+//	            "brightness": 254,
+//	            "color_temp_kelvin": 4000,
+//	            "color_temp": 250,
+//	            "hs_color": [
+//	              26.812,
+//	              34.87
+//	            ],
+//	            "rgb_color": [
+//	              255,
+//	              205,
+//	              166
+//	            ],
+//	            "xy_color": [
+//	              0.421,
+//	              0.364
+//	            ],
+//	            "off_brightness": null
+//	          }
+//	        }
+//	      }
+//	    }
+//	  },
+//	}
