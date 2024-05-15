@@ -3,6 +3,7 @@ package lights
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -20,7 +21,7 @@ type Light struct {
 
 	target ga.Target
 
-	state Entity
+	entity Entity
 
 	lightCurve LightCurve
 
@@ -59,7 +60,7 @@ func NewLight(
 	l := Light{
 		app:         app,
 		target:      target,
-		state:       lightEntity,
+		entity:      lightEntity,
 		lightCurve:  lightCurve,
 		events:      events,
 		timer:       timer,
@@ -88,8 +89,12 @@ func (l *Light) run(ctx context.Context, events <-chan LightEvent, on bool) {
 	for {
 		var err error
 		state, err = state.Run(ctx, l, events)
-		if err != nil {
-			// FIXME: log error
+		if err != nil && !errors.Is(err, context.Canceled) {
+			slog.Error(
+				"Light.run() error",
+				"light", l.target,
+				"error", err,
+			)
 			return
 		}
 	}
@@ -140,8 +145,17 @@ func (ls lightStateOff) Run(
 			case lightOffEvent:
 				// Light is already off. Do nothing.
 			case lightStateChangedEvent:
-				oldState := l.state.State
-				newState := ev.msg.Event.Changed[l.target.EntityID].Additions.State
+				oldState := l.entity.State
+				err := l.updateEntity(ev.msg)
+				if err != nil {
+					slog.Error(
+						"updating light entity based on state changed message",
+						"event", ev.msg,
+						"error", err,
+					)
+				}
+				newState := l.entity.State
+
 				if oldState == "off" && newState == "on" {
 					// Light turned on via some other mechanism.
 					// Switch to the correct brightness, then
@@ -199,8 +213,17 @@ func (ls lightStateOn) Run(
 			case lightColorStepEvent:
 				// FIXME
 			case lightStateChangedEvent:
-				oldState := l.state.State
-				newState := ev.msg.Event.Changed[l.target.EntityID].Additions.State
+				oldState := l.entity.State
+				err := l.updateEntity(ev.msg)
+				if err != nil {
+					slog.Error(
+						"updating light entity based on state changed message",
+						"event", ev.msg,
+						"error", err,
+					)
+				}
+				newState := l.entity.State
+
 				if oldState == "on" && newState == "off" {
 					// Light turned off via some other mechanism.
 					// Transition to "off" mode.
@@ -272,8 +295,17 @@ func (ls lightStateTemporarilyOn) Run(
 			case lightColorStepEvent:
 				// FIXME
 			case lightStateChangedEvent:
-				oldState := l.state.State
-				newState := ev.msg.Event.Changed[l.target.EntityID].Additions.State
+				oldState := l.entity.State
+				err := l.updateEntity(ev.msg)
+				if err != nil {
+					slog.Error(
+						"updating light entity based on state changed message",
+						"event", ev.msg,
+						"error", err,
+					)
+				}
+				newState := l.entity.State
+
 				if oldState == "on" && newState == "off" {
 					// Light turned off via some other mechanism.
 					// Transition to "off" mode.
@@ -408,11 +440,11 @@ func (l *Light) subscribeEntity() error {
 }
 
 type lightStateChangedEvent struct {
-	msg CompressedStateChangedMessage
+	msg websocket.CompressedStateChangedMessage
 }
 
 func (l *Light) stateChanged(msg websocket.Message) {
-	var scMsg CompressedStateChangedMessage
+	var scMsg websocket.CompressedStateChangedMessage
 	if err := json.Unmarshal(msg.Raw, &scMsg); err != nil {
 		slog.Error(
 			"error unmarshaling light change event",
@@ -426,6 +458,50 @@ func (l *Light) stateChanged(msg websocket.Message) {
 	case l.events <- lightStateChangedEvent{msg: scMsg}:
 	case <-l.done:
 	}
+}
+
+// Convert `src` to `dst` (which can be of two different types) by
+// serializing to JSON then deserializing. `src` must be something
+// that can be passed to `json.Marshal()`, and `dst` must be something
+// that can be passed to `json.Unmarshal()` (i.e., typically a
+// pointer).
+func convertTypes(dst any, src any) error {
+	b, err := json.Marshal(src)
+	if err != nil {
+		return fmt.Errorf("serializing src: %w", err)
+	}
+
+	if err := json.Unmarshal(b, dst); err != nil {
+		return fmt.Errorf("deserializing to dst: %w", err)
+	}
+
+	return nil
+}
+
+// updateEntity updates `l.entity` based on `msg`, a state changed
+// message that was received. This is done in a pretty cumbersome way:
+//  1. Convert the old entity from a `lights.Entity` into a `websocket.EntityState`:
+//  2. Apply the change message to the `websocket.Entity`
+//  3. Convert the updated `websocket.EntityState` back into a `lights.Entity`:
+func (l *Light) updateEntity(msg websocket.CompressedStateChangedMessage) error {
+	var oldState websocket.EntityState
+	if err := convertTypes(&oldState, l.entity); err != nil {
+		return fmt.Errorf("converting the old state: %w", err)
+	}
+
+	newState, err := msg.Apply(l.target.EntityID, oldState)
+	if err != nil {
+		return fmt.Errorf("applying change %#v to old state: %w", msg, err)
+	}
+
+	var newEntity Entity
+	if err := convertTypes(&newEntity, newState); err != nil {
+		return fmt.Errorf("converting the new state: %w", err)
+	}
+
+	l.entity = newEntity
+
+	return nil
 }
 
 // Three `state_changed` events for one light as it got subscribed to
