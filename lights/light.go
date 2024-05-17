@@ -132,7 +132,10 @@ func (ls lightStateOff) Run(
 					continue
 				}
 				expiration := time.Now().Add(ev.duration)
-				return lightStateTemporarilyOn{expiration: expiration}, nil
+				return lightStateTemporarilyOn{
+					expiration: expiration,
+					adjusting:  true,
+				}, nil
 			case lightBrightnessStepEvent:
 				// FIXME: maybe turn light on if it is a brightness increase?
 			case lightColorStepEvent:
@@ -250,18 +253,30 @@ func (ls lightStateOn) Run(
 
 type lightStateTemporarilyOn struct {
 	expiration time.Time
+	adjusting  bool
 }
 
 func (ls lightStateTemporarilyOn) Name() string {
+	if ls.adjusting {
+		return fmt.Sprintf("On for %s (adjusting)", time.Until(ls.expiration))
+	}
 	return fmt.Sprintf("On for %s", time.Until(ls.expiration))
 }
 
 func (ls lightStateTemporarilyOn) Run(
 	ctx context.Context, l *Light, events <-chan LightEvent,
 ) (lightState, error) {
-	// FIXME: should adjust the color temperature in this state, too.
 	timer := time.NewTimer(time.Until(ls.expiration))
 	defer timer.Stop()
+
+	var tick <-chan time.Time
+	if ls.adjusting {
+		// Adjust the brightness every minute:
+		ticker := time.NewTicker(1 * time.Minute)
+		defer ticker.Stop()
+		tick = ticker.C
+	}
+
 	for {
 		select {
 		case ev := <-events:
@@ -305,7 +320,8 @@ func (ls lightStateTemporarilyOn) Run(
 				}
 				newState := l.entity.State
 
-				if oldState == "on" && newState == "off" {
+				switch {
+				case oldState == "on" && newState == "off":
 					// Light turned off via some other mechanism.
 					// Transition to "off" mode.
 					return lightStateOff{}, nil
@@ -322,6 +338,12 @@ func (ls lightStateTemporarilyOn) Run(
 			// FIXME:
 			_ = response
 			return lightStateOff{}, nil
+		case <-tick:
+			err := l.UpdateBrightness()
+			if err != nil {
+				// FIXME:
+				return nil, err
+			}
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
