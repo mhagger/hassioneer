@@ -25,10 +25,6 @@ type Light struct {
 
 	lightCurve LightCurve
 
-	// adjusting is true if we are currently adjusting the light's
-	// brightness to follow `lightCurve`.
-	adjusting bool
-
 	subscription websocket.Subscription
 
 	events chan<- LightEvent
@@ -76,10 +72,11 @@ func NewLight(
 func (l *Light) run(ctx context.Context, events <-chan LightEvent, on bool) {
 	defer close(l.done)
 
-	// FIXME: initialize the state correctly.
 	var state lightState = lightStateOff{}
 	if on {
-		state = lightStateOn{}
+		state = lightStateOn{
+			adjusting: true,
+		}
 	}
 
 	for {
@@ -123,7 +120,9 @@ func (ls lightStateOff) Run(
 					slog.Error("failed to turn on light", "error", err)
 					continue
 				}
-				return lightStateOn{}, nil
+				return lightStateOn{
+					adjusting: true,
+				}, nil
 			case lightOnTemporarilyEvent:
 				_, err := l.app.Service.Light.TurnOn(
 					l.target, l.lightCurve.GetServiceData(),
@@ -163,7 +162,9 @@ func (ls lightStateOff) Run(
 						slog.Error("failed to reinitialize light", "error", err)
 						continue
 					}
-					return lightStateOn{}, nil
+					return lightStateOn{
+						adjusting: true,
+					}, nil
 				}
 			default:
 			}
@@ -174,15 +175,26 @@ func (ls lightStateOff) Run(
 }
 
 type lightStateOn struct {
+	adjusting bool
 }
 
-func (ls lightStateOn) Name() string { return "On" }
+func (ls lightStateOn) Name() string {
+	if ls.adjusting {
+		return "On (adjusting)"
+	}
+	return "On"
+}
 
 func (ls lightStateOn) Run(
 	ctx context.Context, l *Light, events <-chan LightEvent,
 ) (lightState, error) {
-	timer := time.NewTimer(1 * time.Minute)
-	defer timer.Stop()
+	var tick <-chan time.Time
+	if ls.adjusting {
+		// Adjust the brightness every minute:
+		ticker := time.NewTicker(1 * time.Minute)
+		defer ticker.Stop()
+		tick = ticker.C
+	}
 	for {
 		select {
 		case ev := <-events:
@@ -224,9 +236,7 @@ func (ls lightStateOn) Run(
 				// FIXME: handle with autonomous brightness changes.
 			default:
 			}
-		case <-timer.C:
-			// Adjust the brightness every minute:
-			timer.Reset(1 * time.Minute)
+		case <-tick:
 			err := l.UpdateBrightness()
 			if err != nil {
 				// FIXME:
@@ -257,7 +267,9 @@ func (ls lightStateTemporarilyOn) Run(
 		case ev := <-events:
 			switch ev := ev.(type) {
 			case lightOnEvent:
-				return lightStateOn{}, nil
+				return lightStateOn{
+					adjusting: true,
+				}, nil
 			case lightOnTemporarilyEvent:
 				expiration := time.Now().Add(ev.duration)
 				if expiration.After(ls.expiration) {
