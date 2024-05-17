@@ -25,10 +25,13 @@ type Light struct {
 
 	lightCurve LightCurve
 
+	// adjusting is true if we are currently adjusting the light's
+	// brightness to follow `lightCurve`.
+	adjusting bool
+
 	subscription websocket.Subscription
 
 	events chan<- LightEvent
-	timer  *time.Timer
 
 	initializedOnce sync.Once
 	initialized     chan struct{}
@@ -40,12 +43,6 @@ func NewLight(
 	ctx context.Context, app *gaapp.App, target ga.Target, lightCurve LightCurve,
 ) (*Light, error) {
 	events := make(chan LightEvent, 5)
-
-	// Create a new timer that starts out disabled.
-	timer := time.NewTimer(1 * time.Hour)
-	if !timer.Stop() {
-		<-timer.C
-	}
 
 	// Read the light's current state:
 	state, err := app.State.Get(target.EntityID)
@@ -63,7 +60,6 @@ func NewLight(
 		entity:      lightEntity,
 		lightCurve:  lightCurve,
 		events:      events,
-		timer:       timer,
 		initialized: make(chan struct{}),
 		done:        make(chan struct{}),
 	}
@@ -185,12 +181,8 @@ func (ls lightStateOn) Name() string { return "On" }
 func (ls lightStateOn) Run(
 	ctx context.Context, l *Light, events <-chan LightEvent,
 ) (lightState, error) {
-	l.timer.Reset(1 * time.Minute)
-	defer func() {
-		if !l.timer.Stop() {
-			<-l.timer.C
-		}
-	}()
+	timer := time.NewTimer(1 * time.Minute)
+	defer timer.Stop()
 	for {
 		select {
 		case ev := <-events:
@@ -232,9 +224,9 @@ func (ls lightStateOn) Run(
 				// FIXME: handle with autonomous brightness changes.
 			default:
 			}
-		case <-l.timer.C:
+		case <-timer.C:
 			// Adjust the brightness every minute:
-			l.timer.Reset(1 * time.Minute)
+			timer.Reset(1 * time.Minute)
 			err := l.UpdateBrightness()
 			if err != nil {
 				// FIXME:
@@ -258,30 +250,25 @@ func (ls lightStateTemporarilyOn) Run(
 	ctx context.Context, l *Light, events <-chan LightEvent,
 ) (lightState, error) {
 	// FIXME: should adjust the color temperature in this state, too.
-	l.timer.Reset(time.Until(ls.expiration))
+	timer := time.NewTimer(time.Until(ls.expiration))
+	defer timer.Stop()
 	for {
 		select {
 		case ev := <-events:
 			switch ev := ev.(type) {
 			case lightOnEvent:
-				if !l.timer.Stop() {
-					<-l.timer.C
-				}
 				return lightStateOn{}, nil
 			case lightOnTemporarilyEvent:
 				expiration := time.Now().Add(ev.duration)
 				if expiration.After(ls.expiration) {
 					// Extend the expiration to the new value:
-					if !l.timer.Stop() {
-						<-l.timer.C
+					if !timer.Stop() {
+						<-timer.C
 					}
 					ls.expiration = expiration
-					l.timer.Reset(time.Until(ls.expiration))
+					timer.Reset(time.Until(ls.expiration))
 				}
 			case lightOffEvent:
-				if !l.timer.Stop() {
-					<-l.timer.C
-				}
 				response, err := l.app.Service.Light.TurnOff(l.target)
 				if err != nil {
 					// FIXME:
@@ -314,7 +301,7 @@ func (ls lightStateTemporarilyOn) Run(
 				// FIXME: handle with autonomous brightness changes.
 			default:
 			}
-		case <-l.timer.C:
+		case <-timer.C:
 			response, err := l.app.Service.Light.TurnOff(l.target)
 			if err != nil {
 				// FIXME:
@@ -324,9 +311,6 @@ func (ls lightStateTemporarilyOn) Run(
 			_ = response
 			return lightStateOff{}, nil
 		case <-ctx.Done():
-			if !l.timer.Stop() {
-				<-l.timer.C
-			}
 			return nil, ctx.Err()
 		}
 	}
