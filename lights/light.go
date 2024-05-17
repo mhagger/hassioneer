@@ -16,6 +16,10 @@ import (
 
 type LightEvent any
 
+// DeadTime is the length of time, after we make a change to the
+// light, during which we ignore `state_changed` events.
+var DeadTime = 750 * time.Millisecond
+
 type Light struct {
 	app *gaapp.App
 
@@ -26,6 +30,20 @@ type Light struct {
 	lightCurve LightCurve
 
 	subscription websocket.Subscription
+
+	// If the user adjusts the light brightness or color temperature
+	// via some other mechanism, we want to respect their change. We
+	// listen to `state_changed` events to detect when that happens.
+	// But if we cause a change to the light ourselves (e.g., via an
+	// `ahb_target_event` or an adjustment based on the light curve),
+	// then our change will _also_ be reported back to us via a
+	// `state_changed` event. These are _not_ user changes, so they
+	// shouldn't affect our behavior.
+	//
+	// To implement this, every time we initiate a change, we set
+	// `lastChange` to the time of the change. We then ignore
+	// `state_changed` events until `DeadTime` after `lastChange`.
+	lastChange time.Time
 
 	events chan<- LightEvent
 
@@ -67,6 +85,46 @@ func NewLight(
 	go l.run(ctx, events, state.State == "on")
 
 	return &l, nil
+}
+
+func (l *Light) turnOn() (any, error) {
+	l.lastChange = time.Now()
+	return l.app.Service.Light.TurnOn(l.target, l.lightCurve.GetServiceData())
+}
+
+func (l *Light) turnOff() (any, error) {
+	l.lastChange = time.Now()
+	return l.app.Service.Light.TurnOff(l.target)
+}
+
+// userAdjustment returns true iff the change from `oldState` to
+// `newState` appears to be a user adjustment of the light.
+func (l *Light) userAdjustment(oldState, newState Entity) bool {
+	elapsed := time.Now().Sub(l.lastChange)
+	if elapsed < DeadTime {
+		// We've recently made a change to the light. The change event
+		// is probably that change being reported back to us, so
+		// ignore it.
+		//
+		// FIXME: we could be more discerning about whether this
+		// change event actually reflects one of our changes. Maybe we
+		// could check the actor? Maybe we need to consider what our
+		// last change was? Maybe we could check that the brightness
+		// (for example) is not the same as the last brightness that
+		// we set?
+		slog.Info(
+			"state_changed event ignored",
+			"elapsed_since_last_change", elapsed,
+		)
+		return false
+	}
+	if newState.Attributes.Brightness != oldState.Attributes.Brightness {
+		return true
+	}
+	if newState.Attributes.ColorTempKelvin != oldState.Attributes.ColorTempKelvin {
+		return true
+	}
+	return false
 }
 
 func (l *Light) run(ctx context.Context, events <-chan LightEvent, on bool) {
@@ -113,9 +171,7 @@ func (ls lightStateOff) Run(
 		case ev := <-events:
 			switch ev := ev.(type) {
 			case lightOnEvent:
-				_, err := l.app.Service.Light.TurnOn(
-					l.target, l.lightCurve.GetServiceData(),
-				)
+				_, err := l.turnOn()
 				if err != nil {
 					slog.Error("failed to turn on light", "error", err)
 					continue
@@ -124,9 +180,7 @@ func (ls lightStateOff) Run(
 					adjusting: true,
 				}, nil
 			case lightOnTemporarilyEvent:
-				_, err := l.app.Service.Light.TurnOn(
-					l.target, l.lightCurve.GetServiceData(),
-				)
+				_, err := l.turnOn()
 				if err != nil {
 					slog.Error("failed to turn on light", "error", err)
 					continue
@@ -143,7 +197,7 @@ func (ls lightStateOff) Run(
 			case lightOffEvent:
 				// Light is already off. Do nothing.
 			case lightStateChangedEvent:
-				oldState := l.entity.State
+				oldState := l.entity
 				err := l.updateEntity(ev.msg)
 				if err != nil {
 					slog.Error(
@@ -152,15 +206,14 @@ func (ls lightStateOff) Run(
 						"error", err,
 					)
 				}
-				newState := l.entity.State
+				newState := l.entity
 
-				if oldState == "off" && newState == "on" {
+				switch {
+				case oldState.State == "off" && newState.State == "on":
 					// Light turned on via some other mechanism.
 					// Switch to the correct brightness, then
 					// transition to "on" mode.
-					_, err := l.app.Service.Light.TurnOn(
-						l.target, l.lightCurve.GetServiceData(),
-					)
+					_, err := l.turnOn()
 					if err != nil {
 						slog.Error("failed to reinitialize light", "error", err)
 						continue
@@ -207,7 +260,7 @@ func (ls lightStateOn) Run(
 			case lightOnTemporarilyEvent:
 				// The light is already on.
 			case lightOffEvent:
-				response, err := l.app.Service.Light.TurnOff(l.target)
+				response, err := l.turnOff()
 				if err != nil {
 					// FIXME:
 					return nil, err
@@ -220,7 +273,7 @@ func (ls lightStateOn) Run(
 			case lightColorStepEvent:
 				// FIXME
 			case lightStateChangedEvent:
-				oldState := l.entity.State
+				oldState := l.entity
 				err := l.updateEntity(ev.msg)
 				if err != nil {
 					slog.Error(
@@ -229,12 +282,21 @@ func (ls lightStateOn) Run(
 						"error", err,
 					)
 				}
-				newState := l.entity.State
+				newState := l.entity
 
-				if oldState == "on" && newState == "off" {
+				switch {
+				case oldState.State == "on" && newState.State == "off":
 					// Light turned off via some other mechanism.
 					// Transition to "off" mode.
 					return lightStateOff{}, nil
+				case l.userAdjustment(oldState, newState):
+					// The user has adjusted the light "manually".
+					// Keep the brightness and/or color temperature
+					// that they set (i.e., stop adjusting those
+					// ourselves):
+					return lightStateOn{
+						adjusting: false,
+					}, nil
 				}
 				// FIXME: handle with autonomous brightness changes.
 			default:
@@ -296,7 +358,7 @@ func (ls lightStateTemporarilyOn) Run(
 					timer.Reset(time.Until(ls.expiration))
 				}
 			case lightOffEvent:
-				response, err := l.app.Service.Light.TurnOff(l.target)
+				response, err := l.turnOff()
 				if err != nil {
 					// FIXME:
 					return nil, err
@@ -309,7 +371,7 @@ func (ls lightStateTemporarilyOn) Run(
 			case lightColorStepEvent:
 				// FIXME
 			case lightStateChangedEvent:
-				oldState := l.entity.State
+				oldState := l.entity
 				err := l.updateEntity(ev.msg)
 				if err != nil {
 					slog.Error(
@@ -318,19 +380,27 @@ func (ls lightStateTemporarilyOn) Run(
 						"error", err,
 					)
 				}
-				newState := l.entity.State
+				newState := l.entity
 
 				switch {
-				case oldState == "on" && newState == "off":
+				case oldState.State == "on" && newState.State == "off":
 					// Light turned off via some other mechanism.
 					// Transition to "off" mode.
 					return lightStateOff{}, nil
+				case l.userAdjustment(oldState, newState):
+					// The user has adjusted the light "manually".
+					// Keep the brightness and/or color temperature
+					// that they set (i.e., stop adjusting those
+					// ourselves), and turn off the timer:
+					return lightStateOn{
+						adjusting: false,
+					}, nil
 				}
 				// FIXME: handle with autonomous brightness changes.
 			default:
 			}
 		case <-timer.C:
-			response, err := l.app.Service.Light.TurnOff(l.target)
+			response, err := l.turnOff()
 			if err != nil {
 				// FIXME:
 				return nil, err
@@ -418,10 +488,8 @@ func (l *Light) ColorDown(step float64) {
 	}
 }
 
-func (l Light) UpdateBrightness() error {
-	response, err := l.app.Service.Light.TurnOn(
-		l.target, l.lightCurve.GetServiceData(),
-	)
+func (l *Light) UpdateBrightness() error {
+	response, err := l.turnOn()
 	if err != nil {
 		// FIXME:
 		return err
