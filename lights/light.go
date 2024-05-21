@@ -173,7 +173,10 @@ func (ls lightStateOff) Run(
 			case lightOnEvent:
 				_, err := l.turnOn()
 				if err != nil {
-					slog.Error("failed to turn on light", "error", err)
+					slog.Error(
+						"failed to turn on light following event",
+						"error", err,
+					)
 					continue
 				}
 				return lightStateOn{
@@ -182,7 +185,10 @@ func (ls lightStateOff) Run(
 			case lightOnTemporarilyEvent:
 				_, err := l.turnOn()
 				if err != nil {
-					slog.Error("failed to turn on light", "error", err)
+					slog.Error(
+						"failed to turn on light temporarily",
+						"error", err,
+					)
 					continue
 				}
 				expiration := time.Now().Add(ev.duration)
@@ -215,8 +221,10 @@ func (ls lightStateOff) Run(
 					// transition to "on" mode.
 					_, err := l.turnOn()
 					if err != nil {
-						slog.Error("failed to reinitialize light", "error", err)
-						continue
+						slog.Error(
+							"failed to reinitialize light",
+							"error", err,
+						)
 					}
 					return lightStateOn{
 						adjusting: true,
@@ -262,8 +270,10 @@ func (ls lightStateOn) Run(
 			case lightOffEvent:
 				response, err := l.turnOff()
 				if err != nil {
-					// FIXME:
-					return nil, err
+					slog.Error(
+						"turning light off based on event",
+						"error", err,
+					)
 				}
 				// FIXME:
 				_ = response
@@ -304,8 +314,10 @@ func (ls lightStateOn) Run(
 		case <-tick:
 			err := l.UpdateBrightness()
 			if err != nil {
-				// FIXME:
-				return nil, err
+				slog.Error(
+					"updating light brightness",
+					"error", err,
+				)
 			}
 		case <-ctx.Done():
 			return nil, ctx.Err()
@@ -360,8 +372,10 @@ func (ls lightStateTemporarilyOn) Run(
 			case lightOffEvent:
 				response, err := l.turnOff()
 				if err != nil {
-					// FIXME:
-					return nil, err
+					slog.Error(
+						"turning light off based on event",
+						"error", err,
+					)
 				}
 				// FIXME:
 				_ = response
@@ -402,8 +416,10 @@ func (ls lightStateTemporarilyOn) Run(
 		case <-timer.C:
 			response, err := l.turnOff()
 			if err != nil {
-				// FIXME:
-				return nil, err
+				slog.Error(
+					"turning light off after temporary on",
+					"error", err,
+				)
 			}
 			// FIXME:
 			_ = response
@@ -411,8 +427,10 @@ func (ls lightStateTemporarilyOn) Run(
 		case <-tick:
 			err := l.UpdateBrightness()
 			if err != nil {
-				// FIXME:
-				return nil, err
+				slog.Error(
+					"updating light brightness",
+					"error", err,
+				)
 			}
 		case <-ctx.Done():
 			return nil, ctx.Err()
@@ -491,7 +509,6 @@ func (l *Light) ColorDown(step float64) {
 func (l *Light) UpdateBrightness() error {
 	response, err := l.turnOn()
 	if err != nil {
-		// FIXME:
 		return err
 	}
 	// FIXME:
