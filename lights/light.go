@@ -447,14 +447,32 @@ func (ls lightStateTemporarilyOn) Run(
 	}
 }
 
+func (l *Light) injectEvent(ev LightEvent) {
+	timer := time.NewTimer(1 * time.Second)
+	defer timer.Stop()
+
+	select {
+	case l.events <- ev:
+		slog.Debug(
+			"injected event",
+			"light", l.target,
+			"event", ev,
+		)
+	case <-l.done:
+	case <-timer.C:
+		slog.Error(
+			"failed to inject event",
+			"light", l.target,
+			"event", ev,
+		)
+	}
+}
+
 type lightOnEvent struct {
 }
 
 func (l *Light) TurnOn() {
-	select {
-	case l.events <- lightOnEvent{}:
-	case <-l.done:
-	}
+	l.injectEvent(lightOnEvent{})
 }
 
 type lightOnTemporarilyEvent struct {
@@ -462,20 +480,14 @@ type lightOnTemporarilyEvent struct {
 }
 
 func (l *Light) TurnOnTemporarily(duration time.Duration) {
-	select {
-	case l.events <- lightOnTemporarilyEvent{duration: duration}:
-	case <-l.done:
-	}
+	l.injectEvent(lightOnTemporarilyEvent{duration: duration})
 }
 
 type lightOffEvent struct {
 }
 
 func (l *Light) TurnOff() {
-	select {
-	case l.events <- lightOffEvent{}:
-	case <-l.done:
-	}
+	l.injectEvent(lightOffEvent{})
 }
 
 type lightBrightnessStepEvent struct {
@@ -483,10 +495,7 @@ type lightBrightnessStepEvent struct {
 }
 
 func (l *Light) BrightnessStep(step float64) {
-	select {
-	case l.events <- lightBrightnessStepEvent{step: step}:
-	case <-l.done:
-	}
+	l.injectEvent(lightBrightnessStepEvent{step: step})
 }
 
 func (l *Light) BrightnessUp(step float64) {
@@ -502,17 +511,11 @@ type lightColorStepEvent struct {
 }
 
 func (l *Light) ColorUp(step float64) {
-	select {
-	case l.events <- lightColorStepEvent{step: step}:
-	case <-l.done:
-	}
+	l.injectEvent(lightColorStepEvent{step: step})
 }
 
 func (l *Light) ColorDown(step float64) {
-	select {
-	case l.events <- lightColorStepEvent{step: -step}:
-	case <-l.done:
-	}
+	l.injectEvent(lightColorStepEvent{step: -step})
 }
 
 func (l *Light) UpdateBrightness() error {
@@ -566,10 +569,7 @@ func (l *Light) stateChanged(msg websocket.Message) {
 		return
 	}
 
-	select {
-	case l.events <- lightStateChangedEvent{msg: scMsg}:
-	case <-l.done:
-	}
+	l.injectEvent(lightStateChangedEvent{msg: scMsg})
 }
 
 // Convert `src` to `dst` (which can be of two different types) by
