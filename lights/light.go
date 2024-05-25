@@ -82,7 +82,13 @@ func NewLight(
 		return nil, fmt.Errorf("subscribing to light changes: %w", err)
 	}
 
-	go l.run(ctx, events, state.State == "on")
+	go func() {
+		l.run(ctx, events, state.State == "on")
+		slog.Info(
+			"light handler exited",
+			"light", l.target,
+		)
+	}()
 
 	return &l, nil
 }
@@ -140,9 +146,12 @@ func (l *Light) run(ctx context.Context, events <-chan LightEvent, on bool) {
 	for {
 		var err error
 		state, err = state.Run(ctx, l, events)
-		if err != nil && !errors.Is(err, context.Canceled) {
+		if err != nil {
+			if errors.Is(err, context.Canceled) {
+				return
+			}
 			slog.Error(
-				"Light.run() error",
+				"Light.run() error; terminating",
 				"light", l.target,
 				"error", err,
 			)
