@@ -6,6 +6,7 @@ import (
 	"log"
 
 	gaapp "saml.dev/gome-assistant/app"
+	"saml.dev/gome-assistant/websocket"
 )
 
 type Handler struct {
@@ -31,13 +32,15 @@ func (h *Handler) getDeviceHandler(ctx context.Context, deviceID DeviceID) *Devi
 	return dh
 }
 
-func (h *Handler) Handle(data gaapp.EventData) {
-	var ev Event
-	if err := json.Unmarshal(data.RawEventJSON, &ev); err != nil {
-		log.Printf("unmarshalling ZHA event data %q: %v", string(data.RawEventJSON), err)
+func (h *Handler) Handle(ev websocket.Event) {
+	zhaEv := Event{
+		BaseEvent: ev.BaseEvent,
+	}
+	if err := json.Unmarshal(ev.RawData, &zhaEv.Data); err != nil {
+		log.Printf("unmarshalling ZHA event data %q: %v", string(ev.RawData), err)
 		return
 	}
 
-	dh := h.getDeviceHandler(h.ctx, ev.Event.Data.DeviceID)
-	dh.HandleEvent(ev)
+	dh := h.getDeviceHandler(h.ctx, zhaEv.Data.DeviceID)
+	dh.HandleEvent(zhaEv)
 }

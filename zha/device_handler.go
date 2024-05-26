@@ -26,7 +26,7 @@ func NewDeviceHandler(ctx context.Context, app *gaapp.App, deviceID DeviceID) *D
 }
 
 func (dh *DeviceHandler) HandleEvent(ev Event) {
-	d := ev.Event.Data
+	d := ev.Data
 
 	switch {
 	// Up button:

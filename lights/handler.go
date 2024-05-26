@@ -107,22 +107,12 @@ func (h *Handler) AddLight(target ga.Target) error {
 	return nil
 }
 
-func (h *Handler) Handle(data gaapp.EventData) {
-	var ev websocket.EventMessage
-	if err := json.Unmarshal(data.RawEventJSON, &ev); err != nil {
-		slog.Info(
-			"error unmarshalling light event",
-			"event", string(data.RawEventJSON),
-			"error", err,
-		)
-		return
-	}
-
+func (h *Handler) Handle(ev websocket.Event) {
 	var ed EventData
-	if err := json.Unmarshal(ev.Event.Data, &ed); err != nil {
+	if err := json.Unmarshal(ev.RawData, &ed); err != nil {
 		slog.Info(
 			"error unmarshalling light event data",
-			"event_data", string(ev.Event.Data),
+			"event_data", string(ev.RawData),
 			"error", err,
 		)
 		return
@@ -131,7 +121,7 @@ func (h *Handler) Handle(data gaapp.EventData) {
 	slog.Info(
 		"received light event",
 		"event", ev,
-		"event_data", string(ev.Event.Data),
+		"event_data", string(ev.RawData),
 	)
 
 	var lights []*Light
@@ -167,11 +157,11 @@ func (h *Handler) Handle(data gaapp.EventData) {
 			l.TurnOn()
 		case "light_on_temporarily":
 			var data LightOnTemporarilyEventData
-			if err := json.Unmarshal(ev.Event.Data, &data); err != nil {
+			if err := json.Unmarshal(ev.RawData, &data); err != nil {
 				slog.Info(
 					"error unmarshalling event data",
 					"action", ed.Action,
-					"event_data", string(ev.Event.Data),
+					"event_data", string(ev.RawData),
 					"error", err,
 				)
 			}
@@ -180,44 +170,44 @@ func (h *Handler) Handle(data gaapp.EventData) {
 			l.TurnOff()
 		case "light_brightness_up":
 			var data LightBrightnessChangeData
-			if err := json.Unmarshal(ev.Event.Data, &data); err != nil {
+			if err := json.Unmarshal(ev.RawData, &data); err != nil {
 				slog.Info(
 					"error unmarshalling event data",
 					"action", ed.Action,
-					"event_data", string(ev.Event.Data),
+					"event_data", string(ev.RawData),
 					"error", err,
 				)
 			}
 			l.BrightnessUp(data.Step)
 		case "light_brightness_down":
 			var data LightBrightnessChangeData
-			if err := json.Unmarshal(ev.Event.Data, &data); err != nil {
+			if err := json.Unmarshal(ev.RawData, &data); err != nil {
 				slog.Info(
 					"error unmarshalling event data",
 					"action", ed.Action,
-					"event_data", string(ev.Event.Data),
+					"event_data", string(ev.RawData),
 					"error", err,
 				)
 			}
 			l.BrightnessDown(data.Step)
 		case "light_color_up":
 			var data LightColorChangeData
-			if err := json.Unmarshal(ev.Event.Data, &data); err != nil {
+			if err := json.Unmarshal(ev.RawData, &data); err != nil {
 				slog.Info(
 					"error unmarshalling event data",
 					"action", ed.Action,
-					"event_data", string(ev.Event.Data),
+					"event_data", string(ev.RawData),
 					"error", err,
 				)
 			}
 			l.ColorUp(data.Step)
 		case "light_color_down":
 			var data LightColorChangeData
-			if err := json.Unmarshal(ev.Event.Data, &data); err != nil {
+			if err := json.Unmarshal(ev.RawData, &data); err != nil {
 				slog.Info(
 					"error unmarshalling event data",
 					"action", ed.Action,
-					"event_data", string(ev.Event.Data),
+					"event_data", string(ev.RawData),
 					"error", err,
 				)
 			}
