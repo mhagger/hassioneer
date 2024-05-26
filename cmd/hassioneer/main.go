@@ -123,7 +123,13 @@ func main() {
 
 	lh := lights.NewHandler(ctx, app)
 	for _, light := range options.Lights {
-		lh.AddLight(ga.EntityTarget(light.EntityID))
+		if err := lh.AddLight(ga.EntityTarget(light.EntityID)); err != nil {
+			slog.Warn(
+				"could not add light",
+				"light", light,
+				"error", err,
+			)
+		}
 	}
 
 	app.RegisterEventListener(
