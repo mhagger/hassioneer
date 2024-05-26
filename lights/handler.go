@@ -9,6 +9,7 @@ import (
 
 	ga "saml.dev/gome-assistant"
 	gaapp "saml.dev/gome-assistant/app"
+	"saml.dev/gome-assistant/websocket"
 )
 
 type Handler struct {
@@ -107,7 +108,7 @@ func (h *Handler) AddLight(target ga.Target) error {
 }
 
 func (h *Handler) Handle(data gaapp.EventData) {
-	var ev Event
+	var ev websocket.EventMessage
 	if err := json.Unmarshal(data.RawEventJSON, &ev); err != nil {
 		slog.Info(
 			"error unmarshalling light event",
