@@ -14,7 +14,7 @@ import (
 	"saml.dev/gome-assistant/websocket"
 )
 
-type LightEvent any
+type LightEvent fmt.Stringer
 
 // DeadTime is the length of time, after we make a change to the
 // light, during which we ignore `state_changed` events.
@@ -161,7 +161,7 @@ func (l *Light) run(ctx context.Context, events <-chan LightEvent, on bool) {
 }
 
 type lightState interface {
-	Name() string
+	fmt.Stringer
 
 	// Run implements the state and returns the next state.
 	Run(ctx context.Context, l *Light, events <-chan LightEvent) (lightState, error)
@@ -170,7 +170,7 @@ type lightState interface {
 type lightStateOff struct {
 }
 
-func (lightStateOff) Name() string { return "Off" }
+func (lightStateOff) String() string { return "Off" }
 
 func (ls lightStateOff) Run(
 	ctx context.Context, l *Light, events <-chan LightEvent,
@@ -251,7 +251,7 @@ type lightStateOn struct {
 	adjusting bool
 }
 
-func (ls lightStateOn) Name() string {
+func (ls lightStateOn) String() string {
 	if ls.adjusting {
 		return "On (adjusting)"
 	}
@@ -339,7 +339,7 @@ type lightStateTemporarilyOn struct {
 	adjusting  bool
 }
 
-func (ls lightStateTemporarilyOn) Name() string {
+func (ls lightStateTemporarilyOn) String() string {
 	if ls.adjusting {
 		return fmt.Sprintf("On for %s (adjusting)", time.Until(ls.expiration))
 	}
@@ -471,12 +471,20 @@ func (l *Light) injectEvent(ev LightEvent) {
 type lightOnEvent struct {
 }
 
+func (_ lightOnEvent) String() string {
+	return "lightOn"
+}
+
 func (l *Light) TurnOn() {
 	l.injectEvent(lightOnEvent{})
 }
 
 type lightOnTemporarilyEvent struct {
 	duration time.Duration
+}
+
+func (ev lightOnTemporarilyEvent) String() string {
+	return fmt.Sprintf("lightOnTemporarily(duration=%s)", ev.duration)
 }
 
 func (l *Light) TurnOnTemporarily(duration time.Duration) {
@@ -486,12 +494,20 @@ func (l *Light) TurnOnTemporarily(duration time.Duration) {
 type lightOffEvent struct {
 }
 
+func (_ lightOffEvent) String() string {
+	return "lightOff"
+}
+
 func (l *Light) TurnOff() {
 	l.injectEvent(lightOffEvent{})
 }
 
 type lightBrightnessStepEvent struct {
 	step float64
+}
+
+func (ev lightBrightnessStepEvent) String() string {
+	return fmt.Sprintf("lightBrightnessStep(step=%f)", ev.step)
 }
 
 func (l *Light) BrightnessStep(step float64) {
@@ -508,6 +524,10 @@ func (l *Light) BrightnessDown(step float64) {
 
 type lightColorStepEvent struct {
 	step float64
+}
+
+func (ev lightColorStepEvent) String() string {
+	return fmt.Sprintf("lightColorStep(step=%f)", ev.step)
 }
 
 func (l *Light) ColorUp(step float64) {
@@ -556,6 +576,10 @@ func (l *Light) subscribeEntity() error {
 
 type lightStateChangedEvent struct {
 	msg websocket.CompressedStateChangedMessage
+}
+
+func (ev lightStateChangedEvent) String() string {
+	return fmt.Sprintf("lightStateChanged(msg=%#v)", ev.msg)
 }
 
 func (l *Light) stateChanged(msg websocket.Message) {
