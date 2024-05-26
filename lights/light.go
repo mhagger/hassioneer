@@ -14,6 +14,8 @@ import (
 	"saml.dev/gome-assistant/websocket"
 )
 
+const ReactToChangeEvents = true
+
 type LightEvent fmt.Stringer
 
 // DeadTime is the length of time, after we make a change to the
@@ -237,7 +239,18 @@ func (ls lightStateOff) Run(
 					adjusting:  true,
 				}, nil
 			case lightBrightnessStepEvent:
-				// FIXME: maybe turn light on if it is a brightness increase?
+				if ev.step <= 0 {
+					continue
+				}
+				// It's a brightness increase. Turn the light on.
+				_, err := l.turnOn()
+				if err != nil {
+					slog.Error("failed to turn on light", "error", err)
+					continue
+				}
+				return lightStateOn{
+					adjusting: true,
+				}, nil
 			case lightColorStepEvent:
 				// Do nothing.
 			case lightOffEvent:
@@ -253,6 +266,10 @@ func (ls lightStateOff) Run(
 					)
 				}
 				newState := l.entity
+
+				if !ReactToChangeEvents {
+					break
+				}
 
 				switch {
 				case oldState.State == "off" && newState.State == "on":
@@ -326,9 +343,69 @@ func (ls lightStateOn) Run(
 				_ = response
 				return lightStateOff{}, nil
 			case lightBrightnessStepEvent:
-				// FIXME
+				if l.entity.Attributes.Brightness == nil {
+					// Unexpected. Do nothing.
+					continue
+				}
+				oldBrightness := *l.entity.Attributes.Brightness
+				newBrightness := oldBrightness + int(ev.step)
+				if newBrightness < 1 {
+					// Turn off light.
+					response, err := l.turnOff()
+					if err != nil {
+						slog.Error(
+							"turning light off based on brightness changed",
+							"error", err,
+						)
+						continue
+					}
+					// FIXME:
+					_ = response
+					return lightStateOff{}, nil
+				} else if newBrightness > 255 {
+					newBrightness = 255
+				}
+				response, err := l.app.Service.Light.TurnOn(
+					l.target, ServiceData{Brightness: newBrightness},
+				)
+				if err != nil {
+					slog.Error(
+						"adjusting light brightness based on brightness up/down",
+						"error", err,
+					)
+				}
+				// FIXME:
+				_ = response
+				return lightStateOn{
+					adjusting: false,
+				}, nil
 			case lightColorStepEvent:
-				// FIXME
+				if l.entity.Attributes.ColorTempKelvin == nil {
+					// Unexpected. Do nothing.
+					continue
+				}
+				oldColor := *l.entity.Attributes.ColorTempKelvin
+				newColor := oldColor + int(ev.step)
+				if newColor < l.entity.Attributes.MinColorTempKelvin {
+					newColor = l.entity.Attributes.MinColorTempKelvin
+				} else if newColor > l.entity.Attributes.MaxColorTempKelvin {
+					newColor = l.entity.Attributes.MaxColorTempKelvin
+				}
+				response, err := l.app.Service.Light.TurnOn(
+					l.target, ServiceData{ColorTemp: int(KelvinToMireds(float64(newColor)))},
+				)
+				if err != nil {
+					slog.Error(
+						"adjusting light color based on color up/down",
+						"error", err,
+					)
+					continue
+				}
+				// FIXME:
+				_ = response
+				return lightStateOn{
+					adjusting: false,
+				}, nil
 			case lightStateChangedEvent:
 				oldState := l.entity
 				err := l.updateEntity(ev.msg)
@@ -340,6 +417,10 @@ func (ls lightStateOn) Run(
 					)
 				}
 				newState := l.entity
+
+				if !ReactToChangeEvents {
+					break
+				}
 
 				switch {
 				case oldState.State == "on" && newState.State == "off":
@@ -355,7 +436,6 @@ func (ls lightStateOn) Run(
 						adjusting: false,
 					}, nil
 				}
-				// FIXME: handle with autonomous brightness changes.
 			default:
 			}
 		case <-tick:
@@ -430,14 +510,75 @@ func (ls lightStateTemporarilyOn) Run(
 						"turning light off based on event",
 						"error", err,
 					)
+					continue
 				}
 				// FIXME:
 				_ = response
 				return lightStateOff{}, nil
 			case lightBrightnessStepEvent:
-				// FIXME
+				if l.entity.Attributes.Brightness == nil {
+					// Unexpected. Do nothing.
+					continue
+				}
+				oldBrightness := *l.entity.Attributes.Brightness
+				newBrightness := oldBrightness + int(ev.step)
+				if newBrightness < 1 {
+					// Turn off light.
+					response, err := l.turnOff()
+					if err != nil {
+						slog.Error(
+							"turning light off based on brightness down",
+							"error", err,
+						)
+						continue
+					}
+					// FIXME:
+					_ = response
+					return lightStateOff{}, nil
+				} else if newBrightness > 255 {
+					newBrightness = 255
+				}
+				response, err := l.app.Service.Light.TurnOn(
+					l.target, ServiceData{Brightness: newBrightness},
+				)
+				if err != nil {
+					slog.Error(
+						"adjusting light brightness based on brightness up/down",
+						"error", err,
+					)
+					continue
+				}
+				// FIXME:
+				_ = response
+				return lightStateOn{
+					adjusting: false,
+				}, nil
 			case lightColorStepEvent:
-				// FIXME
+				if l.entity.Attributes.ColorTempKelvin == nil {
+					// Unexpected. Do nothing.
+					continue
+				}
+				oldColor := *l.entity.Attributes.ColorTempKelvin
+				newColor := oldColor + int(ev.step)
+				if newColor < l.entity.Attributes.MinColorTempKelvin {
+					newColor = l.entity.Attributes.MinColorTempKelvin
+				} else if newColor > l.entity.Attributes.MaxColorTempKelvin {
+					newColor = l.entity.Attributes.MaxColorTempKelvin
+				}
+				response, err := l.app.Service.Light.TurnOn(
+					l.target, ServiceData{ColorTemp: int(KelvinToMireds(float64(newColor)))},
+				)
+				if err != nil {
+					slog.Error(
+						"adjusting light color based on color up/down",
+						"error", err,
+					)
+				}
+				// FIXME:
+				_ = response
+				return lightStateOn{
+					adjusting: false,
+				}, nil
 			case lightStateChangedEvent:
 				oldState := l.entity
 				err := l.updateEntity(ev.msg)
@@ -449,6 +590,10 @@ func (ls lightStateTemporarilyOn) Run(
 					)
 				}
 				newState := l.entity
+
+				if !ReactToChangeEvents {
+					break
+				}
 
 				switch {
 				case oldState.State == "on" && newState.State == "off":
@@ -464,7 +609,6 @@ func (ls lightStateTemporarilyOn) Run(
 						adjusting: false,
 					}, nil
 				}
-				// FIXME: handle with autonomous brightness changes.
 			default:
 			}
 		case <-timer.C:
@@ -661,9 +805,11 @@ func convertTypes(dst any, src any) error {
 
 // updateEntity updates `l.entity` based on `msg`, a state changed
 // message that was received. This is done in a pretty cumbersome way:
-//  1. Convert the old entity from a `lights.Entity` into a `websocket.EntityState`:
-//  2. Apply the change message to the `websocket.Entity`
-//  3. Convert the updated `websocket.EntityState` back into a `lights.Entity`:
+//  1. Convert the old entity from a `lights.Entity` into a
+//     `websocket.EntityState`;
+//  2. Apply the change message to the `websocket.Entity`;
+//  3. Convert the updated `websocket.EntityState` back into a
+//     `lights.Entity`.
 func (l *Light) updateEntity(msg websocket.CompressedStateChangedMessage) error {
 	var oldState websocket.EntityState
 	if err := convertTypes(&oldState, l.entity); err != nil {
