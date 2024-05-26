@@ -91,7 +91,7 @@ func (lc *SimpleLightCurve) GetServiceData() ServiceData {
 		ColorTemp:  int(lc.ColorTempCurve.Evaluate(elevation)),
 	}
 
-	slog.Info(
+	slog.Debug(
 		"current elevation",
 		"elevation", elevation,
 		"service_data", serviceData,

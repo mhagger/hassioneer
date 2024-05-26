@@ -118,18 +118,42 @@ func (l *Light) userAdjustment(oldState, newState Entity) bool {
 		// last change was? Maybe we could check that the brightness
 		// (for example) is not the same as the last brightness that
 		// we set?
-		slog.Info(
-			"state_changed event ignored",
+		slog.Debug(
+			"self state_changed event (ignored)",
+			"light", l.target,
 			"elapsed_since_last_change", elapsed,
+			"old_state", oldState,
+			"new_state", newState,
 		)
 		return false
 	}
 	if newState.Attributes.Brightness != oldState.Attributes.Brightness {
+		slog.Debug(
+			"user state_changed event (brightness)",
+			"light", l.target,
+			"elapsed_since_last_change", elapsed,
+			"old_state", oldState,
+			"new_state", newState,
+		)
 		return true
 	}
 	if newState.Attributes.ColorTempKelvin != oldState.Attributes.ColorTempKelvin {
+		slog.Debug(
+			"user state_changed event (color)",
+			"light", l.target,
+			"elapsed_since_last_change", elapsed,
+			"old_state", oldState,
+			"new_state", newState,
+		)
 		return true
 	}
+	slog.Debug(
+		"uninteresting state_changed event (ignored)",
+		"light", l.target,
+		"elapsed_since_last_change", elapsed,
+		"old_state", oldState,
+		"new_state", newState,
+	)
 	return false
 }
 
@@ -178,6 +202,13 @@ func (ls lightStateOff) Run(
 	for {
 		select {
 		case ev := <-events:
+			slog.Debug(
+				"processing event",
+				"light", l.target,
+				"state", ls,
+				"event", ev,
+			)
+
 			switch ev := ev.(type) {
 			case lightOnEvent:
 				_, err := l.turnOn()
@@ -271,6 +302,13 @@ func (ls lightStateOn) Run(
 	for {
 		select {
 		case ev := <-events:
+			slog.Debug(
+				"processing event",
+				"light", l.target,
+				"state", ls,
+				"event", ev,
+			)
+
 			switch ev := ev.(type) {
 			case lightOnEvent:
 				// The light is already on.
@@ -363,6 +401,13 @@ func (ls lightStateTemporarilyOn) Run(
 	for {
 		select {
 		case ev := <-events:
+			slog.Debug(
+				"processing event",
+				"light", l.target,
+				"state", ls,
+				"event", ev,
+			)
+
 			switch ev := ev.(type) {
 			case lightOnEvent:
 				return lightStateOn{
