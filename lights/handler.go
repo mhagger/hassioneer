@@ -35,7 +35,7 @@ func (h *Handler) resolveLight(target ga.Target) ([]ga.Target, error) {
 		targets = append(targets, ga.DeviceTarget(target.DeviceID))
 	}
 	if target.EntityID != "" {
-		slog.Info("Resolving entity", "entity", target.EntityID)
+		slog.Debug("Resolving entity", "entity", target.EntityID)
 		state, err := h.app.State.Get(target.EntityID)
 		if err != nil {
 			return nil, fmt.Errorf("getting state of entity %s: %w", target.EntityID, err)
@@ -55,7 +55,7 @@ func (h *Handler) resolveLight(target ga.Target) ([]ga.Target, error) {
 		if entityIDs, ok := state.Attributes["entity_id"].([]any); ok {
 			for _, entityIDAny := range entityIDs {
 				if entityID, ok := entityIDAny.(string); ok {
-					slog.Info(
+					slog.Debug(
 						"Resolved to",
 						"entity", target.EntityID,
 						"subentity", entityID,
@@ -64,7 +64,7 @@ func (h *Handler) resolveLight(target ga.Target) ([]ga.Target, error) {
 				}
 			}
 		} else {
-			slog.Info("Using directly", "entity", target.EntityID)
+			slog.Debug("Using directly", "entity", target.EntityID)
 			targets = append(targets, ga.EntityTarget(target.EntityID))
 		}
 	}
@@ -100,7 +100,7 @@ func (h *Handler) AddLight(target ga.Target) error {
 			continue
 		}
 		h.lights[t] = l
-		slog.Info("managing light", "light", t)
+		slog.Info("Managing light", "light", t)
 	}
 
 	return nil
