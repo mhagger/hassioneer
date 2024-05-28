@@ -332,15 +332,13 @@ func (ls lightStateOn) Run(
 			case lightOnTemporarilyEvent:
 				// The light is already on.
 			case lightOffEvent:
-				response, err := l.turnOff()
+				_, err := l.turnOff()
 				if err != nil {
 					slog.Error(
 						"turning light off based on event",
 						"error", err,
 					)
 				}
-				// FIXME:
-				_ = response
 				return lightStateOff{}, nil
 			case lightBrightnessStepEvent:
 				if l.entity.Attributes.Brightness == nil {
@@ -351,7 +349,7 @@ func (ls lightStateOn) Run(
 				newBrightness := oldBrightness + int(ev.step)
 				if newBrightness < 1 {
 					// Turn off light.
-					response, err := l.turnOff()
+					_, err := l.turnOff()
 					if err != nil {
 						slog.Error(
 							"turning light off based on brightness changed",
@@ -359,13 +357,11 @@ func (ls lightStateOn) Run(
 						)
 						continue
 					}
-					// FIXME:
-					_ = response
 					return lightStateOff{}, nil
 				} else if newBrightness > 255 {
 					newBrightness = 255
 				}
-				response, err := l.app.Service.Light.TurnOn(
+				_, err := l.app.Service.Light.TurnOn(
 					l.target, ServiceData{Brightness: newBrightness},
 				)
 				if err != nil {
@@ -374,8 +370,6 @@ func (ls lightStateOn) Run(
 						"error", err,
 					)
 				}
-				// FIXME:
-				_ = response
 				return lightStateOn{
 					adjusting: false,
 				}, nil
@@ -391,7 +385,7 @@ func (ls lightStateOn) Run(
 				} else if newColor > l.entity.Attributes.MaxColorTempKelvin {
 					newColor = l.entity.Attributes.MaxColorTempKelvin
 				}
-				response, err := l.app.Service.Light.TurnOn(
+				_, err := l.app.Service.Light.TurnOn(
 					l.target, ServiceData{ColorTemp: int(KelvinToMireds(float64(newColor)))},
 				)
 				if err != nil {
@@ -401,8 +395,6 @@ func (ls lightStateOn) Run(
 					)
 					continue
 				}
-				// FIXME:
-				_ = response
 				return lightStateOn{
 					adjusting: false,
 				}, nil
@@ -504,7 +496,7 @@ func (ls lightStateTemporarilyOn) Run(
 					timer.Reset(time.Until(ls.expiration))
 				}
 			case lightOffEvent:
-				response, err := l.turnOff()
+				_, err := l.turnOff()
 				if err != nil {
 					slog.Error(
 						"turning light off based on event",
@@ -512,8 +504,6 @@ func (ls lightStateTemporarilyOn) Run(
 					)
 					continue
 				}
-				// FIXME:
-				_ = response
 				return lightStateOff{}, nil
 			case lightBrightnessStepEvent:
 				if l.entity.Attributes.Brightness == nil {
@@ -524,7 +514,7 @@ func (ls lightStateTemporarilyOn) Run(
 				newBrightness := oldBrightness + int(ev.step)
 				if newBrightness < 1 {
 					// Turn off light.
-					response, err := l.turnOff()
+					_, err := l.turnOff()
 					if err != nil {
 						slog.Error(
 							"turning light off based on brightness down",
@@ -532,13 +522,11 @@ func (ls lightStateTemporarilyOn) Run(
 						)
 						continue
 					}
-					// FIXME:
-					_ = response
 					return lightStateOff{}, nil
 				} else if newBrightness > 255 {
 					newBrightness = 255
 				}
-				response, err := l.app.Service.Light.TurnOn(
+				_, err := l.app.Service.Light.TurnOn(
 					l.target, ServiceData{Brightness: newBrightness},
 				)
 				if err != nil {
@@ -548,8 +536,6 @@ func (ls lightStateTemporarilyOn) Run(
 					)
 					continue
 				}
-				// FIXME:
-				_ = response
 				return lightStateOn{
 					adjusting: false,
 				}, nil
@@ -565,7 +551,7 @@ func (ls lightStateTemporarilyOn) Run(
 				} else if newColor > l.entity.Attributes.MaxColorTempKelvin {
 					newColor = l.entity.Attributes.MaxColorTempKelvin
 				}
-				response, err := l.app.Service.Light.TurnOn(
+				_, err := l.app.Service.Light.TurnOn(
 					l.target, ServiceData{ColorTemp: int(KelvinToMireds(float64(newColor)))},
 				)
 				if err != nil {
@@ -574,8 +560,6 @@ func (ls lightStateTemporarilyOn) Run(
 						"error", err,
 					)
 				}
-				// FIXME:
-				_ = response
 				return lightStateOn{
 					adjusting: false,
 				}, nil
@@ -612,15 +596,13 @@ func (ls lightStateTemporarilyOn) Run(
 			default:
 			}
 		case <-timer.C:
-			response, err := l.turnOff()
+			_, err := l.turnOff()
 			if err != nil {
 				slog.Error(
 					"turning light off after temporary on",
 					"error", err,
 				)
 			}
-			// FIXME:
-			_ = response
 			return lightStateOff{}, nil
 		case <-tick:
 			err := l.UpdateBrightness()
@@ -728,12 +710,10 @@ func (l *Light) ColorDown(step float64) {
 }
 
 func (l *Light) UpdateBrightness() error {
-	response, err := l.turnOn()
+	_, err := l.turnOn()
 	if err != nil {
 		return err
 	}
-	// FIXME:
-	_ = response
 	return nil
 }
 
