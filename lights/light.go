@@ -254,7 +254,16 @@ func (ls lightStateOff) Run(
 			case lightColorStepEvent:
 				// Do nothing.
 			case lightOffEvent:
-				// Light is already off. Do nothing.
+				// The light should already be off. This should be a
+				// NOOP, but turn it off again anyway in case it's out
+				// of sync:
+				_, err := l.turnOff()
+				if err != nil {
+					slog.Error(
+						"turning light off based on event",
+						"error", err,
+					)
+				}
 			case lightStateChangedEvent:
 				oldState := l.entity
 				err := l.updateEntity(ev.msg)
@@ -328,9 +337,25 @@ func (ls lightStateOn) Run(
 
 			switch ev := ev.(type) {
 			case lightOnEvent:
-				// The light is already on.
+				// The light should have been on already. But turn it
+				// on again, in case it was out of sync.
+				_, err := l.turnOn()
+				if err != nil {
+					slog.Error(
+						"failed to turn on light following event",
+						"error", err,
+					)
+				}
 			case lightOnTemporarilyEvent:
-				// The light is already on.
+				// The light should have been on already. But turn it
+				// on again, in case it was out of sync.
+				_, err := l.turnOn()
+				if err != nil {
+					slog.Error(
+						"failed to turn on light following event",
+						"error", err,
+					)
+				}
 			case lightOffEvent:
 				_, err := l.turnOff()
 				if err != nil {
@@ -482,6 +507,15 @@ func (ls lightStateTemporarilyOn) Run(
 
 			switch ev := ev.(type) {
 			case lightOnEvent:
+				// The light should have been on already. But turn it
+				// on again, in case it was out of sync.
+				_, err := l.turnOn()
+				if err != nil {
+					slog.Error(
+						"failed to turn on light following event",
+						"error", err,
+					)
+				}
 				return lightStateOn{
 					adjusting: true,
 				}, nil
