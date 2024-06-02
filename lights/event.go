@@ -108,8 +108,4 @@ type LightAttributes struct {
 	SupportedFeatures int `json:"supported_features"`
 }
 
-type Entity struct {
-	State       websocket.EntityState `json:"state"`
-	Attributes  LightAttributes       `json:"attributes"`
-	LastChanged any                   `json:"last_changed"` // E.e., "2024-05-06T07:40:52.46033Z"
-}
+type Entity = websocket.Entity[LightAttributes]

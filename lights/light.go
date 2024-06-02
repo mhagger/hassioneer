@@ -799,24 +799,6 @@ func (l *Light) stateChanged(msg websocket.Message) {
 	l.injectEvent(lightStateChangedEvent{msg: scMsg})
 }
 
-// Convert `src` to `dst` (which can be of two different types) by
-// serializing to JSON then deserializing. `src` must be something
-// that can be passed to `json.Marshal()`, and `dst` must be something
-// that can be passed to `json.Unmarshal()` (i.e., typically a
-// pointer).
-func convertTypes(dst any, src any) error {
-	b, err := json.Marshal(src)
-	if err != nil {
-		return fmt.Errorf("serializing src: %w", err)
-	}
-
-	if err := json.Unmarshal(b, dst); err != nil {
-		return fmt.Errorf("deserializing to dst: %w", err)
-	}
-
-	return nil
-}
-
 // updateEntity updates `l.entity` based on `msg`, a state changed
 // message that was received. This is done in a pretty cumbersome way:
 //  1. Convert the old entity from a `lights.Entity` into a
@@ -825,19 +807,9 @@ func convertTypes(dst any, src any) error {
 //  3. Convert the updated `websocket.EntityState` back into a
 //     `lights.Entity`.
 func (l *Light) updateEntity(msg websocket.CompressedStateChangedMessage) error {
-	var oldState websocket.Entity[websocket.RawObject]
-	if err := convertTypes(&oldState, l.entity); err != nil {
-		return fmt.Errorf("converting the old state: %w", err)
-	}
-
-	newState, err := msg.Apply(l.target.EntityID, oldState)
+	newEntity, err := websocket.ApplyChange(msg, l.target.EntityID, l.entity)
 	if err != nil {
-		return fmt.Errorf("applying change %#v to old state: %w", msg, err)
-	}
-
-	var newEntity Entity
-	if err := convertTypes(&newEntity, newState); err != nil {
-		return fmt.Errorf("converting the new state: %w", err)
+		return fmt.Errorf("applying the entity changes: %w", err)
 	}
 
 	l.entity = newEntity
