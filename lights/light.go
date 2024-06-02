@@ -825,7 +825,7 @@ func convertTypes(dst any, src any) error {
 //  3. Convert the updated `websocket.EntityState` back into a
 //     `lights.Entity`.
 func (l *Light) updateEntity(msg websocket.CompressedStateChangedMessage) error {
-	var oldState websocket.Entity
+	var oldState websocket.Entity[websocket.RawObject]
 	if err := convertTypes(&oldState, l.entity); err != nil {
 		return fmt.Errorf("converting the old state: %w", err)
 	}
