@@ -265,8 +265,9 @@ func (ls lightStateOff) Run(
 					)
 				}
 			case lightStateChangedEvent:
-				oldState := l.entity
-				err := l.updateEntity(ev.msg)
+				oldEntity := l.entity
+				var err error
+				l.entity, err = websocket.ApplyChange(ev.msg, l.target.EntityID, l.entity)
 				if err != nil {
 					slog.Error(
 						"updating light entity based on state changed message",
@@ -274,14 +275,13 @@ func (ls lightStateOff) Run(
 						"error", err,
 					)
 				}
-				newState := l.entity
 
 				if !ReactToChangeEvents {
 					break
 				}
 
 				switch {
-				case !oldState.State.On() && newState.State.On():
+				case !oldEntity.State.On() && l.entity.State.On():
 					// Light turned on via some other mechanism.
 					// Switch to the correct brightness, then
 					// transition to "on" mode.
@@ -424,8 +424,9 @@ func (ls lightStateOn) Run(
 					adjusting: false,
 				}, nil
 			case lightStateChangedEvent:
-				oldState := l.entity
-				err := l.updateEntity(ev.msg)
+				oldEntity := l.entity
+				var err error
+				l.entity, err = websocket.ApplyChange(ev.msg, l.target.EntityID, l.entity)
 				if err != nil {
 					slog.Error(
 						"updating light entity based on state changed message",
@@ -433,18 +434,17 @@ func (ls lightStateOn) Run(
 						"error", err,
 					)
 				}
-				newState := l.entity
 
 				if !ReactToChangeEvents {
 					break
 				}
 
 				switch {
-				case oldState.State.On() && !newState.State.On():
+				case oldEntity.State.On() && !l.entity.State.On():
 					// Light turned off via some other mechanism.
 					// Transition to "off" mode.
 					return lightStateOff{}, nil
-				case l.userAdjustment(oldState, newState):
+				case l.userAdjustment(oldEntity, l.entity):
 					// The user has adjusted the light "manually".
 					// Keep the brightness and/or color temperature
 					// that they set (i.e., stop adjusting those
@@ -598,8 +598,9 @@ func (ls lightStateTemporarilyOn) Run(
 					adjusting: false,
 				}, nil
 			case lightStateChangedEvent:
-				oldState := l.entity
-				err := l.updateEntity(ev.msg)
+				oldEntity := l.entity
+				var err error
+				l.entity, err = websocket.ApplyChange(ev.msg, l.target.EntityID, l.entity)
 				if err != nil {
 					slog.Error(
 						"updating light entity based on state changed message",
@@ -607,18 +608,17 @@ func (ls lightStateTemporarilyOn) Run(
 						"error", err,
 					)
 				}
-				newState := l.entity
 
 				if !ReactToChangeEvents {
 					break
 				}
 
 				switch {
-				case oldState.State.On() && !newState.State.On():
+				case oldEntity.State.On() && !l.entity.State.On():
 					// Light turned off via some other mechanism.
 					// Transition to "off" mode.
 					return lightStateOff{}, nil
-				case l.userAdjustment(oldState, newState):
+				case l.userAdjustment(oldEntity, l.entity):
 					// The user has adjusted the light "manually".
 					// Keep the brightness and/or color temperature
 					// that they set (i.e., stop adjusting those
@@ -797,24 +797,6 @@ func (l *Light) stateChanged(msg websocket.Message) {
 	}
 
 	l.injectEvent(lightStateChangedEvent{msg: scMsg})
-}
-
-// updateEntity updates `l.entity` based on `msg`, a state changed
-// message that was received. This is done in a pretty cumbersome way:
-//  1. Convert the old entity from a `lights.Entity` into a
-//     `websocket.EntityState`;
-//  2. Apply the change message to the `websocket.Entity`;
-//  3. Convert the updated `websocket.EntityState` back into a
-//     `lights.Entity`.
-func (l *Light) updateEntity(msg websocket.CompressedStateChangedMessage) error {
-	newEntity, err := websocket.ApplyChange(msg, l.target.EntityID, l.entity)
-	if err != nil {
-		return fmt.Errorf("applying the entity changes: %w", err)
-	}
-
-	l.entity = newEntity
-
-	return nil
 }
 
 // Three `state_changed` events for one light as it got subscribed to
