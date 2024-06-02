@@ -6,6 +6,7 @@ import (
 	"time"
 
 	ga "saml.dev/gome-assistant"
+	"saml.dev/gome-assistant/websocket"
 )
 
 type EventEntityIDs []string
@@ -108,7 +109,7 @@ type LightAttributes struct {
 }
 
 type Entity struct {
-	State       string          `json:"state"` // E.g., "on", "off"
-	Attributes  LightAttributes `json:"attributes"`
-	LastChanged any             `json:"last_changed"` // E.e., "2024-05-06T07:40:52.46033Z"
+	State       websocket.EntityState `json:"state"`
+	Attributes  LightAttributes       `json:"attributes"`
+	LastChanged any                   `json:"last_changed"` // E.e., "2024-05-06T07:40:52.46033Z"
 }

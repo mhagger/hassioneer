@@ -281,7 +281,7 @@ func (ls lightStateOff) Run(
 				}
 
 				switch {
-				case oldState.State == "off" && newState.State == "on":
+				case !oldState.State.On() && newState.State.On():
 					// Light turned on via some other mechanism.
 					// Switch to the correct brightness, then
 					// transition to "on" mode.
@@ -440,7 +440,7 @@ func (ls lightStateOn) Run(
 				}
 
 				switch {
-				case oldState.State == "on" && newState.State == "off":
+				case oldState.State.On() && !newState.State.On():
 					// Light turned off via some other mechanism.
 					// Transition to "off" mode.
 					return lightStateOff{}, nil
@@ -614,7 +614,7 @@ func (ls lightStateTemporarilyOn) Run(
 				}
 
 				switch {
-				case oldState.State == "on" && newState.State == "off":
+				case oldState.State.On() && !newState.State.On():
 					// Light turned off via some other mechanism.
 					// Transition to "off" mode.
 					return lightStateOff{}, nil
@@ -825,7 +825,7 @@ func convertTypes(dst any, src any) error {
 //  3. Convert the updated `websocket.EntityState` back into a
 //     `lights.Entity`.
 func (l *Light) updateEntity(msg websocket.CompressedStateChangedMessage) error {
-	var oldState websocket.EntityState
+	var oldState websocket.Entity
 	if err := convertTypes(&oldState, l.entity); err != nil {
 		return fmt.Errorf("converting the old state: %w", err)
 	}
