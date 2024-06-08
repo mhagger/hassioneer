@@ -1,6 +1,6 @@
 name: "Hassioneer"
 description: "Generate sensible events for various IKEA inputs."
-version: "0.0.4"
+version: "0.0.5"
 slug: "hassioneer"
 init: false
 arch:
@@ -16,8 +16,7 @@ schema:
     - name: str
       device_id: str?
   lights:
-    - name: str
-      entity_id: str?
+    - entity_id: str
 options:
   loglevel: WARN
   buttons:
