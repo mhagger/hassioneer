@@ -108,4 +108,14 @@ type LightAttributes struct {
 	SupportedFeatures int `json:"supported_features"`
 }
 
+func (attributes LightAttributes) String() string {
+	b, err := json.Marshal(attributes)
+	if err != nil {
+		// That shouldn't happen, but if it does, fall back to Go's
+		// formatting:
+		return fmt.Sprintf("%#v", attributes)
+	}
+	return string(b)
+}
+
 type Entity = websocket.Entity[LightAttributes]
