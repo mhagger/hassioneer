@@ -274,6 +274,7 @@ func (ls lightStateOff) Run(
 						"event", ev.msg,
 						"error", err,
 					)
+					break
 				}
 
 				if !ReactToChangeEvents {
@@ -433,6 +434,7 @@ func (ls lightStateOn) Run(
 						"event", ev.msg,
 						"error", err,
 					)
+					break
 				}
 
 				if !ReactToChangeEvents {
@@ -607,6 +609,7 @@ func (ls lightStateTemporarilyOn) Run(
 						"event", ev.msg,
 						"error", err,
 					)
+					break
 				}
 
 				if !ReactToChangeEvents {
