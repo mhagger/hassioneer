@@ -97,7 +97,7 @@ func (h *Handler) AddLight(target ga.Target) error {
 		}
 		l, err := NewLight(h.ctx, h.app, t, DefaultLightCurve(h.app))
 		if err != nil {
-			slog.Error("Error reading light state", "target", t, "error", err)
+			slog.Error("Error preparing to manage light", "target", t, "error", err)
 			continue
 		}
 		h.lights[t] = l

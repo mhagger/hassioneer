@@ -277,6 +277,14 @@ func (ls lightStateOff) Run(
 					break
 				}
 
+				slog.Debug("received state changed event",
+					"state", ls,
+					"light", l.target,
+					"old-entity", oldEntity,
+					"new-entity", l.entity,
+					"reacting", ReactToChangeEvents,
+				)
+
 				if !ReactToChangeEvents {
 					break
 				}
@@ -436,6 +444,14 @@ func (ls lightStateOn) Run(
 					)
 					break
 				}
+
+				slog.Debug("received state changed event",
+					"state", ls,
+					"light", l.target,
+					"old-entity", oldEntity,
+					"new-entity", l.entity,
+					"reacting", ReactToChangeEvents,
+				)
 
 				if !ReactToChangeEvents {
 					break
@@ -611,6 +627,14 @@ func (ls lightStateTemporarilyOn) Run(
 					)
 					break
 				}
+
+				slog.Debug("received state changed event",
+					"state", ls,
+					"light", l.target,
+					"old-entity", oldEntity,
+					"new-entity", l.entity,
+					"reacting", ReactToChangeEvents,
+				)
 
 				if !ReactToChangeEvents {
 					break
