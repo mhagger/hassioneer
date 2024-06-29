@@ -179,8 +179,9 @@ func readOptions() (Options, error) {
 }
 
 type OwnOptions struct {
-	Buttons []Button `yaml:"buttons"`
-	Lights  []Light  `yaml:"lights"`
+	Buttons     []Button     `yaml:"buttons"`
+	LightCurves []LightCurve `yaml:"light_curves"`
+	Lights      []Light      `yaml:"lights"`
 }
 
 type Button struct {
@@ -188,8 +189,44 @@ type Button struct {
 	DeviceID string `yaml:"device_id"`
 }
 
+//   - name: stairs
+//     type: solar_elevation
+//     daytime: manual
+//     interpolation:
+//   - elevation: -10
+//     brightness: 0.2
+//     color_temp: 2202
+//   - elevation: 20
+//     brightness: 1
+//     color_temp: 4000
+type LightCurve struct {
+	Name string `yaml:"name"`
+
+	// Type can only be "solar_elevation".
+	Type string `yaml:"type"`
+
+	// Daytime can be:
+	//	* "auto" — light turns on and off normally, including via motion sensors.
+	//	* "manual" — light ignores motion sensors but can be turned on manually.
+	//
+	// Default is "auto".
+	Daytime string `yaml:"daytime"`
+
+	Interpolation []InterpolationPoint
+}
+
+//   - elevation: -10
+//     brightness: 0.2
+//     color_temp: 2202
+type InterpolationPoint struct {
+	Elevation  float64 `yaml:"elevation"`
+	Brightness float64 `yaml:"brightness"`
+	ColorTemp  float64 `yaml:"color_temp"`
+}
+
 type Light struct {
-	EntityID string `yaml:"entity_id"`
+	EntityID   string `yaml:"entity_id"`
+	LightCurve string `yaml:"light_curve"`
 }
 
 // readOwnOptions reads the add-on's self-managed options from
