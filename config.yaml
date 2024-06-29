@@ -1,6 +1,6 @@
 name: "Hassioneer"
 description: "Generate sensible events for various IKEA inputs."
-version: "0.0.5"
+version: "0.0.6"
 slug: "hassioneer"
 init: false
 arch:
@@ -12,76 +12,5 @@ arch:
 homeassistant_api: true
 schema:
   loglevel: str
-  buttons:
-    - name: str
-      device_id: str?
-  lights:
-    - entity_id: str
 options:
   loglevel: WARN
-  buttons:
-    - name: Cellar office ceiling light remote
-      device_id: 878fae3d8bfd330a6f99fe73f5dd7c8e
-    - name: Dining room light remote
-      device_id: ad201e433bd52d87fbf4cb4ab04ec4f9
-    - name: Kitchen remote
-      device_id: f9efe75097b54f25c62eb3850dba5219
-    - name: Living room ceiling light remote
-      device_id: 5226b360ecd0fade2616ef0a8e4faac2
-    - name: Living room reading light remote
-      device_id: aa0530e6ec1f1923223eb640da01026f
-    - name: Living room standing lamp remote
-      device_id: 9a0ed6335d90538b382163c6b0be754d
-    - name: Stairs up remote
-      device_id: 3c34f0f0de2bb81af3214f98234f9db0
-    - name: Terrace remote
-      device_id: a786b1bd9c863b2fef7f67910b50af8e
-  light_curves:
-    - name: hallway
-      type: solar_elevation
-      interpolation:
-        - elevation: -10
-          brightness: 0.05
-          color_temp: 2202
-        - elevation: 20
-          brightness: 1
-          color_temp: 4000
-    - name: stairs
-      type: solar_elevation
-      interpolation:
-        - elevation: -10
-          brightness: 0.2
-          color_temp: 2202
-        - elevation: 20
-          brightness: 1
-          color_temp: 4000
-    - name: bathroom
-      type: solar_elevation
-      interpolation:
-        - elevation: -10
-          brightness: 0.05
-          color_temp: 2202
-        - elevation: 20
-          brightness: 1
-          color_temp: 4000
-    - name: cellar_office
-      type: solar_elevation
-      interpolation:
-        - elevation: -10
-          brightness: 0.3
-          color_temp: 2202
-        - elevation: 20
-          brightness: 1
-          color_temp: 4000
-  lights:
-    - entity_id: light.cellar_office_ceiling_lights
-    - entity_id: light.upstairs_hall_ceiling_light_light_2
-    - entity_id: light.entryway_ceiling_lights
-    - entity_id: light.stairs_up_lights
-    - entity_id: light.living_room_ceiling_lights
-    - entity_id: light.living_room_reading_light
-    - entity_id: light.living_room_standing_lamp_light
-    - entity_id: light.dining_room_table_light_light
-    - entity_id: light.kitchen_ceiling_lights
-    - entity_id: light.ground_floor_bathroom_ceiling_light_light
-    - entity_id: light.cellar_hallway_ceiling_lights

@@ -13,7 +13,7 @@ FROM $BUILD_FROM
 WORKDIR /
 
 # Copy data for add-on
-COPY --from=build /src/run.sh /hassioneer /
+COPY --from=build /src/run.sh /src/hassioneer.yaml /hassioneer /
 RUN chmod a+x /run.sh /hassioneer
 
 CMD [ "/run.sh" ]

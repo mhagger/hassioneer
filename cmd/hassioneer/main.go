@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"golang.org/x/sync/errgroup"
+	"gopkg.in/yaml.v2"
 	ga "saml.dev/gome-assistant"
 	gaapp "saml.dev/gome-assistant/app"
 
@@ -77,6 +78,14 @@ func main() {
 
 	slog.Info("options read", "options", options)
 
+	ownOptions, err := readOwnOptions()
+	if err != nil {
+		slog.Error("error reading own options", "path", "hassioneer.yaml", "err", err)
+		return
+	}
+
+	slog.Info("own options read", "options", ownOptions)
+
 	logOptions := slog.HandlerOptions{
 		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
 			if a.Key != slog.TimeKey {
@@ -122,7 +131,7 @@ func main() {
 	)
 
 	lh := lights.NewHandler(ctx, app)
-	for _, light := range options.Lights {
+	for _, light := range ownOptions.Lights {
 		if err := lh.AddLight(ga.EntityTarget(light.EntityID)); err != nil {
 			slog.Warn(
 				"could not add light",
@@ -147,17 +156,6 @@ func main() {
 
 type Options struct {
 	LogLevel *slog.Level `json:"loglevel,omitempty"`
-	Buttons  []Button    `json:"buttons"`
-	Lights   []Light     `json:"lights"`
-}
-
-type Button struct {
-	Name     string `json:"name"`
-	DeviceID string `json:"device_id"`
-}
-
-type Light struct {
-	EntityID string `json:"entity_id"`
 }
 
 // readOptions reads the add-on's options, which are initialized from
@@ -175,6 +173,43 @@ func readOptions() (Options, error) {
 	var options Options
 	if err := decoder.Decode(&options); err != nil {
 		return Options{}, err
+	}
+
+	return options, nil
+}
+
+type OwnOptions struct {
+	Buttons []Button `yaml:"buttons"`
+	Lights  []Light  `yaml:"lights"`
+}
+
+type Button struct {
+	Name     string `yaml:"name"`
+	DeviceID string `yaml:"device_id"`
+}
+
+type Light struct {
+	EntityID string `yaml:"entity_id"`
+}
+
+// readOwnOptions reads the add-on's self-managed options from
+// `hassioneer.yaml`
+func readOwnOptions() (OwnOptions, error) {
+	wd, err := os.Getwd()
+	if err == nil {
+		slog.Info("current directory", "path", wd)
+	}
+
+	f, err := os.Open("hassioneer.yaml")
+	if err != nil {
+		return OwnOptions{}, err
+	}
+	defer f.Close()
+
+	decoder := yaml.NewDecoder(f)
+	var options OwnOptions
+	if err := decoder.Decode(&options); err != nil {
+		return OwnOptions{}, err
 	}
 
 	return options, nil
