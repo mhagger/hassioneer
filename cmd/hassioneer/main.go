@@ -131,8 +131,11 @@ func main() {
 	)
 
 	lh := lights.NewHandler(ctx, app)
+	loc := lights.NewLocation(app.State.Latitude(), app.State.Longitude())
+	lc := lights.DefaultLightCurve(loc)
+
 	for _, light := range ownOptions.Lights {
-		if err := lh.AddLight(ga.EntityTarget(light.EntityID)); err != nil {
+		if err := lh.AddLight(ga.EntityTarget(light.EntityID), lc); err != nil {
 			slog.Warn(
 				"could not add light",
 				"light", light,

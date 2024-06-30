@@ -81,13 +81,11 @@ func (h *Handler) getLight(target ga.Target) (*Light, bool) {
 	return dh, ok
 }
 
-func (h *Handler) AddLight(target ga.Target) error {
+func (h *Handler) AddLight(target ga.Target, lc LightCurve) error {
 	targets, err := h.resolveLight(target)
 	if err != nil {
 		return fmt.Errorf("resolving light target '%s': %w", target, err)
 	}
-
-	loc := NewLocation(h.app.State.Latitude(), h.app.State.Longitude())
 
 	h.lock.Lock()
 	defer h.lock.Unlock()
@@ -97,7 +95,7 @@ func (h *Handler) AddLight(target ga.Target) error {
 			slog.Warn("light already specified; ignored", "target", t)
 			continue
 		}
-		l, err := NewLight(h.ctx, h.app, t, DefaultLightCurve(loc))
+		l, err := NewLight(h.ctx, h.app, t, lc)
 		if err != nil {
 			slog.Error("Error preparing to manage light", "target", t, "error", err)
 			continue
