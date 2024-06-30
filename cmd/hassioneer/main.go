@@ -182,9 +182,9 @@ func readOptions() (Options, error) {
 }
 
 type OwnOptions struct {
-	Buttons     []Button     `yaml:"buttons"`
-	LightCurves []LightCurve `yaml:"light_curves"`
-	Lights      []Light      `yaml:"lights"`
+	Buttons     []Button                     `yaml:"buttons"`
+	LightCurves map[string]LightCurveOptions `yaml:"light_curves"`
+	Lights      []Light                      `yaml:"lights"`
 }
 
 type Button struct {
@@ -192,19 +192,19 @@ type Button struct {
 	DeviceID string `yaml:"device_id"`
 }
 
-//   - name: stairs
-//     type: solar_elevation
-//     daytime: manual
-//     interpolation:
-//   - elevation: -10
-//     brightness: 0.2
-//     color_temp: 2202
-//   - elevation: 20
-//     brightness: 1
-//     color_temp: 4000
-type LightCurve struct {
-	Name string `yaml:"name"`
-
+// Example config:
+//
+// > stairs:
+// > - type: solar_elevation
+// >   daytime: manual
+// >   interpolation:
+// >   - elevation: -10
+// >     brightness: 0.2
+// >     color_temp: 2202
+// >   - elevation: 20
+// >     brightness: 1
+// >     color_temp: 4000
+type LightCurveOptions struct {
 	// Type can only be "solar_elevation".
 	Type string `yaml:"type"`
 
@@ -215,13 +215,15 @@ type LightCurve struct {
 	// Default is "auto".
 	Daytime string `yaml:"daytime"`
 
-	Interpolation []InterpolationPoint
+	InterpolationPoints []InterpolationPointOption `yaml:"interpolation"`
 }
 
-//   - elevation: -10
-//     brightness: 0.2
-//     color_temp: 2202
-type InterpolationPoint struct {
+// Example config:
+//
+// > - elevation: -10
+// >   brightness: 0.2
+// >   color_temp: 2202
+type InterpolationPointOption struct {
 	Elevation  float64 `yaml:"elevation"`
 	Brightness float64 `yaml:"brightness"`
 	ColorTemp  float64 `yaml:"color_temp"`

@@ -22,7 +22,7 @@ buttons:
   - name: Stairs up remote
     device_id: 3c34f0f0de2bb81af3214f98234f9db0
 light_curves:
-  - name: bedroom
+  bedroom:
     type: solar_elevation
     daytime: manual
     interpolation:
@@ -32,7 +32,7 @@ light_curves:
       - elevation: 20
         brightness: 1
         color_temp: 4000
-  - name: bathroom
+  bathroom:
     type: solar_elevation
     daytime: manual
     interpolation:
@@ -42,7 +42,7 @@ light_curves:
       - elevation: 20
         brightness: 1
         color_temp: 4000
-  - name: hallway
+  hallway:
     type: solar_elevation
     daytime: manual
     interpolation:
@@ -52,7 +52,7 @@ light_curves:
       - elevation: 20
         brightness: 1
         color_temp: 4000
-  - name: stairs
+  stairs:
     type: solar_elevation
     daytime: manual
     interpolation:
@@ -62,7 +62,7 @@ light_curves:
       - elevation: 20
         brightness: 1
         color_temp: 4000
-  - name: kitchen
+  kitchen:
     type: solar_elevation
     daytime: manual
     interpolation:
@@ -72,7 +72,7 @@ light_curves:
       - elevation: 20
         brightness: 1
         color_temp: 4000
-  - name: dining_room
+  dining_room:
     type: solar_elevation
     daytime: manual
     interpolation:
@@ -82,7 +82,7 @@ light_curves:
       - elevation: 20
         brightness: 1
         color_temp: 4000
-  - name: living_room
+  living_room:
     type: solar_elevation
     daytime: manual
     interpolation:
@@ -92,7 +92,7 @@ light_curves:
       - elevation: 20
         brightness: 1
         color_temp: 4000
-  - name: reading
+  reading:
     type: solar_elevation
     daytime: manual
     interpolation:
@@ -102,7 +102,7 @@ light_curves:
       - elevation: 20
         brightness: 1
         color_temp: 4000
-  - name: cellar_office
+  cellar_office:
     type: solar_elevation
     daytime: auto
     interpolation:
@@ -112,7 +112,7 @@ light_curves:
       - elevation: 20
         brightness: 1
         color_temp: 4000
-  - name: dark_hallway
+  dark_hallway:
     type: solar_elevation
     daytime: auto
     interpolation:
