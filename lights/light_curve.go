@@ -3,9 +3,6 @@ package lights
 import (
 	"log/slog"
 	"time"
-
-	"github.com/nathan-osman/go-sunrise"
-	gaapp "saml.dev/gome-assistant/app"
 )
 
 type LightCurve interface {
@@ -45,15 +42,15 @@ func (l Line) Evaluate(x float64) float64 {
 }
 
 type SimpleLightCurve struct {
-	app *gaapp.App
+	elevationer Elevationer
 
 	BrightnessCurve Curve
 	ColorTempCurve  Curve
 }
 
-func DefaultLightCurve(app *gaapp.App) *SimpleLightCurve {
+func DefaultLightCurve(elevationer Elevationer) *SimpleLightCurve {
 	return &SimpleLightCurve{
-		app: app,
+		elevationer: elevationer,
 		BrightnessCurve: Line{
 			XMin: -10, YMin: 0.2 * 255,
 			XMax: +10, YMax: 1.0 * 255,
@@ -82,9 +79,7 @@ func KelvinToMireds(temp float64) float64 {
 }
 
 func (lc *SimpleLightCurve) GetServiceData() ServiceData {
-	elevation := sunrise.Elevation(
-		lc.app.State.Latitude(), lc.app.State.Longitude(), time.Now(),
-	)
+	elevation := lc.elevationer.GetSolarElevation(time.Now())
 
 	serviceData := ServiceData{
 		Brightness: int(lc.BrightnessCurve.Evaluate(elevation)),
