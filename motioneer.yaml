@@ -1,6 +1,6 @@
 blueprint:
   name: Motioneer
-  description: "Configures automation for IKEA Trådfri E1745 motion sensor to light(s)\n"
+  description: "Configures automation for IKEA motion sensor to light(s)\n"
   author: mhagger
   #source_url: https://github.com/mhagger/home-automation/blob/main/motioneer.yaml
   domain: automation
@@ -14,6 +14,9 @@ blueprint:
             - integration: zha
               manufacturer: "IKEA of Sweden"
               model: "TRADFRI motion sensor"
+            - integration: zha
+              manufacturer: "IKEA of Sweden"
+              model: "VALLHORN Wireless Motion Sensor"
           entity:
             domain: binary_sensor
     light:
