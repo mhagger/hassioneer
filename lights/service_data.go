@@ -1,7 +1,10 @@
 package lights
 
+import "math"
+
 // ServiceData is the data sent to a light when it is turned on, for
-// example to adjust its brightness and color.
+// example to adjust its brightness and color. Brightness == 0 implies
+// that the light should be turned off.
 type ServiceData struct {
 	Brightness int `json:"brightness,omitempty"`
 
@@ -9,6 +12,36 @@ type ServiceData struct {
 	// (micro-reciprocal-degrees-Kelvin).
 	ColorTemp int `json:"color_temp,omitempty"`
 }
+
+func clamp(lo, x, hi float64) float64 {
+	if x <= lo {
+		return lo
+	}
+	if x >= hi {
+		return hi
+	}
+	return x
+}
+
+// NewServiceData returns a `ServiceData` object representing the
+// given brightness (between 0 and 1) and color temperature in Kelvin.
+func NewServiceData(brightness float64, colorTempKelvin float64) ServiceData {
+	if brightness <= 0 {
+		return ServiceData{}
+	}
+	brightness = clamp(0, brightness, 1)
+	colorTempKelvin = clamp(2202, colorTempKelvin, 4000)
+	return ServiceData{
+		Brightness: int(math.Round(255 * brightness)),
+		ColorTemp:  int(math.Round(KelvinToMireds(colorTempKelvin))),
+	}
+}
+
+func (sd ServiceData) On() bool {
+	return sd.Brightness != 0
+}
+
+var DefaultServiceData = NewServiceData(1, 4000)
 
 func MiredsToKelvin(mireds float64) float64 {
 	if !(mireds > 0) {
