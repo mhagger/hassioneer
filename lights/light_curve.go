@@ -118,14 +118,45 @@ func (ilc InterpolatedLightCurve) GetServiceData(force bool) ServiceData {
 	elevation := ilc.elevationer.GetSolarElevation(time.Now())
 
 	if p := ilc.interpolationPoints[0]; elevation <= p.Elevation {
-		return p.ServiceData
+		sd := p.ServiceData
+
+		slog.Debug(
+			"computed service data",
+			"case", "nighttime",
+			"daytime", "auto",
+			"elevation", elevation,
+			"service_data", sd,
+			"kelvin", MiredsToKelvin(float64(sd.ColorTemp)),
+		)
+
+		return sd
 	}
 
 	if p := ilc.interpolationPoints[len(ilc.interpolationPoints)-1]; elevation >= p.Elevation {
 		if ilc.manual && !force {
+			slog.Debug(
+				"computed service data",
+				"case", "daytime",
+				"daytime", "manual",
+				"elevation", elevation,
+				"service_data", "OFF",
+			)
+
 			return ServiceData{}
 		}
-		return p.ServiceData
+
+		sd := p.ServiceData
+
+		slog.Debug(
+			"computed service data",
+			"case", "daytime",
+			"daytime", "auto",
+			"elevation", elevation,
+			"service_data", sd,
+			"kelvin", MiredsToKelvin(float64(sd.ColorTemp)),
+		)
+
+		return sd
 	}
 
 	for i := 1; i < len(ilc.interpolationPoints); i++ {
@@ -140,10 +171,21 @@ func (ilc InterpolatedLightCurve) GetServiceData(force bool) ServiceData {
 				XMax: p1.Elevation, YMax: float64(p1.ServiceData.ColorTemp),
 			}
 
-			return ServiceData{
+			sd := ServiceData{
 				Brightness: int(math.Round(brightnessCurve.Evaluate(elevation))),
 				ColorTemp:  int(math.Round(colorTempCurve.Evaluate(elevation))),
 			}
+
+			slog.Debug(
+				"computed service data",
+				"case", "interpolating",
+				"elevation", elevation,
+				"index", i,
+				"service_data", sd,
+				"kelvin", MiredsToKelvin(float64(sd.ColorTemp)),
+			)
+
+			return sd
 		}
 	}
 
