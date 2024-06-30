@@ -96,7 +96,9 @@ func main() {
 			return a
 		},
 	}
-	if options.LogLevel != nil {
+	if options.LogLevel == nil {
+		logOptions.Level = slog.LevelDebug
+	} else {
 		logOptions.Level = options.LogLevel
 	}
 	logHandler := slog.NewTextHandler(
