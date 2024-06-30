@@ -93,7 +93,7 @@ func newButton(ctx context.Context, app *gaapp.App, deviceID DeviceID, name stri
 		repeatAction:  Action(fmt.Sprintf("button_%s_repeat", name)),
 		releaseAction: Action(fmt.Sprintf("button_%s_release", name)),
 
-		doubleClickTimeout: 500 * time.Millisecond,
+		doubleClickTimeout: 700 * time.Millisecond,
 		repeatPeriod:       250 * time.Millisecond,
 		maxRepeats:         40,
 
