@@ -143,7 +143,7 @@ func (h *Handler) Handle(ev websocket.Event) {
 					"unknown light; ignoring",
 					"light", t,
 				)
-				return
+				continue
 			}
 
 			slog.Info("event for light", "action", ed.Action, "target", t)
