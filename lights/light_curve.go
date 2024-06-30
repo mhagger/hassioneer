@@ -2,6 +2,7 @@ package lights
 
 import (
 	"log/slog"
+	"math"
 	"time"
 )
 
@@ -79,4 +80,74 @@ func (lc *SimpleLightCurve) GetServiceData(_ bool) ServiceData {
 	)
 
 	return serviceData
+}
+
+type InterpolatedLightCurve struct {
+	elevationer Elevationer
+
+	manual              bool
+	interpolationPoints []InterpolationPoint
+}
+
+type InterpolationPoint struct {
+	Elevation   float64
+	ServiceData ServiceData
+}
+
+func NewInterpolatedLightCurve(
+	elevationer Elevationer, interpolationPoints []InterpolationPoint, manual bool,
+) LightCurve {
+	if len(interpolationPoints) == 0 {
+		return DefaultServiceData
+	}
+
+	ilc := InterpolatedLightCurve{
+		elevationer:         elevationer,
+		manual:              manual,
+		interpolationPoints: make([]InterpolationPoint, 0, len(interpolationPoints)),
+	}
+
+	// FIXME: add sanity checks, for example that the elevations are
+	// in ascending order.
+	ilc.interpolationPoints = append(ilc.interpolationPoints, interpolationPoints...)
+
+	return ilc
+}
+
+func (ilc InterpolatedLightCurve) GetServiceData(force bool) ServiceData {
+	elevation := ilc.elevationer.GetSolarElevation(time.Now())
+
+	if p := ilc.interpolationPoints[0]; elevation <= p.Elevation {
+		return p.ServiceData
+	}
+
+	if p := ilc.interpolationPoints[len(ilc.interpolationPoints)-1]; elevation >= p.Elevation {
+		if ilc.manual && !force {
+			return ServiceData{}
+		}
+		return p.ServiceData
+	}
+
+	for i := 1; i < len(ilc.interpolationPoints); i++ {
+		p0, p1 := ilc.interpolationPoints[i-1], ilc.interpolationPoints[i]
+		if p0.Elevation <= elevation && elevation <= p1.Elevation {
+			brightnessCurve := Line{
+				XMin: p0.Elevation, YMin: float64(p0.ServiceData.Brightness),
+				XMax: p1.Elevation, YMax: float64(p1.ServiceData.Brightness),
+			}
+			colorTempCurve := Line{
+				XMin: p0.Elevation, YMin: float64(p0.ServiceData.ColorTemp),
+				XMax: p1.Elevation, YMax: float64(p1.ServiceData.ColorTemp),
+			}
+
+			return ServiceData{
+				Brightness: int(math.Round(brightnessCurve.Evaluate(elevation))),
+				ColorTemp:  int(math.Round(colorTempCurve.Evaluate(elevation))),
+			}
+		}
+	}
+
+	// This shouldn't happen.
+	slog.Error("internal error: no handling for elevation", "elevation", elevation)
+	return ServiceData{}
 }

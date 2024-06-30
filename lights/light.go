@@ -226,7 +226,10 @@ func (ls lightStateOff) Run(
 					adjusting: true,
 				}, nil
 			case lightOnTemporarilyEvent:
-				sd := l.lightCurve.GetServiceData(true)
+				sd := l.lightCurve.GetServiceData(false)
+				if !sd.On() {
+					continue
+				}
 				_, err := l.turnOn(sd)
 				if err != nil {
 					slog.Error(
@@ -674,7 +677,20 @@ func (ls lightStateTemporarilyOn) Run(
 			}
 			return lightStateOff{}, nil
 		case <-tick:
-			sd := l.lightCurve.GetServiceData(true)
+			sd := l.lightCurve.GetServiceData(false)
+			if !sd.On() {
+				// The light curve says that the light shouldn't be on
+				// at this time of day. Turn it off.
+				_, err := l.turnOff()
+				if err != nil {
+					slog.Error(
+						"turning light off based on event",
+						"error", err,
+					)
+					continue
+				}
+				return lightStateOff{}, nil
+			}
 			err := l.UpdateBrightness(sd)
 			if err != nil {
 				slog.Error(

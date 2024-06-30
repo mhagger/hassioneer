@@ -130,11 +130,31 @@ func main() {
 			Build(),
 	)
 
-	lh := lights.NewHandler(ctx, app)
-	loc := lights.NewLocation(app.State.Latitude(), app.State.Longitude())
-	lc := lights.DefaultLightCurve(loc)
+	lightCurves := make(map[string]lights.LightCurve)
+	elevationer := lights.NewLocation(app.State.Latitude(), app.State.Longitude())
+	for name, lco := range ownOptions.LightCurves {
+		lc, err := lco.makeLightCurve(elevationer)
+		if err != nil {
+			slog.Error(
+				"invalid light curve options; using constant brightness",
+				"name", name,
+				"light_curve_options", lco,
+			)
+			lc = lights.DefaultServiceData
+		}
+		lightCurves[name] = lc
+	}
 
+	lh := lights.NewHandler(ctx, app)
 	for _, light := range ownOptions.Lights {
+		lc, ok := lightCurves[light.LightCurve]
+		if !ok {
+			slog.Error(
+				"invalid light curve for light",
+				"light", light,
+				"light_curve", light.LightCurve,
+			)
+		}
 		if err := lh.AddLight(ga.EntityTarget(light.EntityID), lc); err != nil {
 			slog.Warn(
 				"could not add light",
@@ -218,6 +238,30 @@ type LightCurveOptions struct {
 	InterpolationPoints []InterpolationPointOption `yaml:"interpolation"`
 }
 
+func (lco LightCurveOptions) makeLightCurve(
+	elevationer lights.Elevationer,
+) (lights.LightCurve, error) {
+	ips := make([]lights.InterpolationPoint, 0, len(lco.InterpolationPoints)+2)
+
+	// FIXME: add sanity checks.
+
+	if len(lco.InterpolationPoints) == 0 {
+		return lights.DefaultServiceData, nil
+	}
+
+	for _, p := range lco.InterpolationPoints {
+		ips = append(
+			ips,
+			lights.InterpolationPoint{
+				Elevation:   p.Elevation,
+				ServiceData: p.ServiceData(),
+			},
+		)
+	}
+
+	return lights.NewInterpolatedLightCurve(elevationer, ips, lco.Daytime == "manual"), nil
+}
+
 // Example config:
 //
 // > - elevation: -10
@@ -227,6 +271,12 @@ type InterpolationPointOption struct {
 	Elevation  float64 `yaml:"elevation"`
 	Brightness float64 `yaml:"brightness"`
 	ColorTemp  float64 `yaml:"color_temp"`
+}
+
+// ServiceData returns the `ServiceData` value corresponding to
+// `ipo`'s brightness and color temperature.
+func (ipo InterpolationPointOption) ServiceData() lights.ServiceData {
+	return lights.NewServiceData(ipo.Brightness, ipo.ColorTemp)
 }
 
 type Light struct {
