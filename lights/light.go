@@ -95,9 +95,9 @@ func NewLight(
 	return &l, nil
 }
 
-func (l *Light) turnOn() (any, error) {
+func (l *Light) turnOn(sd ServiceData) (any, error) {
 	l.lastChange = time.Now()
-	return l.app.Service.Light.TurnOn(l.target, l.lightCurve.GetServiceData(true))
+	return l.app.Service.Light.TurnOn(l.target, sd)
 }
 
 func (l *Light) turnOff() (any, error) {
@@ -213,7 +213,8 @@ func (ls lightStateOff) Run(
 
 			switch ev := ev.(type) {
 			case lightOnEvent:
-				_, err := l.turnOn()
+				sd := l.lightCurve.GetServiceData(true)
+				_, err := l.turnOn(sd)
 				if err != nil {
 					slog.Error(
 						"failed to turn on light following event",
@@ -225,7 +226,8 @@ func (ls lightStateOff) Run(
 					adjusting: true,
 				}, nil
 			case lightOnTemporarilyEvent:
-				_, err := l.turnOn()
+				sd := l.lightCurve.GetServiceData(true)
+				_, err := l.turnOn(sd)
 				if err != nil {
 					slog.Error(
 						"failed to turn on light temporarily",
@@ -243,7 +245,8 @@ func (ls lightStateOff) Run(
 					continue
 				}
 				// It's a brightness increase. Turn the light on.
-				_, err := l.turnOn()
+				sd := l.lightCurve.GetServiceData(true)
+				_, err := l.turnOn(sd)
 				if err != nil {
 					slog.Error("failed to turn on light", "error", err)
 					continue
@@ -294,7 +297,8 @@ func (ls lightStateOff) Run(
 					// Light turned on via some other mechanism.
 					// Switch to the correct brightness, then
 					// transition to "on" mode.
-					_, err := l.turnOn()
+					sd := l.lightCurve.GetServiceData(true)
+					_, err := l.turnOn(sd)
 					if err != nil {
 						slog.Error(
 							"failed to reinitialize light",
@@ -348,7 +352,8 @@ func (ls lightStateOn) Run(
 			case lightOnEvent:
 				// The light should have been on already. But turn it
 				// on again, in case it was out of sync.
-				_, err := l.turnOn()
+				sd := l.lightCurve.GetServiceData(true)
+				_, err := l.turnOn(sd)
 				if err != nil {
 					slog.Error(
 						"failed to turn on light following event",
@@ -358,7 +363,8 @@ func (ls lightStateOn) Run(
 			case lightOnTemporarilyEvent:
 				// The light should have been on already. But turn it
 				// on again, in case it was out of sync.
-				_, err := l.turnOn()
+				sd := l.lightCurve.GetServiceData(true)
+				_, err := l.turnOn(sd)
 				if err != nil {
 					slog.Error(
 						"failed to turn on light following event",
@@ -474,7 +480,8 @@ func (ls lightStateOn) Run(
 			default:
 			}
 		case <-tick:
-			err := l.UpdateBrightness()
+			sd := l.lightCurve.GetServiceData(true)
+			err := l.UpdateBrightness(sd)
 			if err != nil {
 				slog.Error(
 					"updating light brightness",
@@ -527,7 +534,8 @@ func (ls lightStateTemporarilyOn) Run(
 			case lightOnEvent:
 				// The light should have been on already. But turn it
 				// on again, in case it was out of sync.
-				_, err := l.turnOn()
+				sd := l.lightCurve.GetServiceData(true)
+				_, err := l.turnOn(sd)
 				if err != nil {
 					slog.Error(
 						"failed to turn on light following event",
@@ -666,7 +674,8 @@ func (ls lightStateTemporarilyOn) Run(
 			}
 			return lightStateOff{}, nil
 		case <-tick:
-			err := l.UpdateBrightness()
+			sd := l.lightCurve.GetServiceData(true)
+			err := l.UpdateBrightness(sd)
 			if err != nil {
 				slog.Error(
 					"updating light brightness",
@@ -770,8 +779,10 @@ func (l *Light) ColorDown(step float64) {
 	l.injectEvent(lightColorStepEvent{step: -step})
 }
 
-func (l *Light) UpdateBrightness() error {
-	_, err := l.turnOn()
+// UpdateBrightness updates the light to the brightness indicated by
+// `sd`.
+func (l *Light) UpdateBrightness(sd ServiceData) error {
+	_, err := l.turnOn(sd)
 	if err != nil {
 		return err
 	}
