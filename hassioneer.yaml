@@ -30,7 +30,7 @@ light_curves:
         brightness: 0.05
         color_temp: 2202
       - elevation: 20
-        brightness: 1
+        brightness: 1.0
         color_temp: 4000
   bathroom:
     type: solar_elevation
@@ -40,47 +40,27 @@ light_curves:
         brightness: 0.05
         color_temp: 2202
       - elevation: 20
-        brightness: 1
-        color_temp: 4000
-  hallway:
-    type: solar_elevation
-    daytime: manual
-    interpolation:
-      - elevation: -10
-        brightness: 0.05
-        color_temp: 2202
-      - elevation: 20
-        brightness: 1
-        color_temp: 4000
-  stairs:
-    type: solar_elevation
-    daytime: manual
-    interpolation:
-      - elevation: -10
-        brightness: 0.2
-        color_temp: 2202
-      - elevation: 20
-        brightness: 1
+        brightness: 1.0
         color_temp: 4000
   kitchen:
     type: solar_elevation
     daytime: manual
     interpolation:
       - elevation: -10
-        brightness: 0.2
+        brightness: 0.5
         color_temp: 2202
       - elevation: 20
-        brightness: 1
+        brightness: 1.0
         color_temp: 4000
   dining_room:
     type: solar_elevation
     daytime: manual
     interpolation:
       - elevation: -10
-        brightness: 0.2
+        brightness: 0.5
         color_temp: 2202
       - elevation: 20
-        brightness: 1
+        brightness: 1.0
         color_temp: 4000
   living_room:
     type: solar_elevation
@@ -90,37 +70,57 @@ light_curves:
         brightness: 0.2
         color_temp: 2202
       - elevation: 20
-        brightness: 1
+        brightness: 1.0
         color_temp: 4000
   reading:
     type: solar_elevation
     daytime: manual
     interpolation:
       - elevation: -10
-        brightness: 0.4
-        color_temp: 2202
+        brightness: 1.0
+        color_temp: 3400
       - elevation: 20
-        brightness: 1
+        brightness: 1.0
         color_temp: 4000
-  cellar_office:
+  hallway:
     type: solar_elevation
-    daytime: auto
+    daytime: manual
     interpolation:
       - elevation: -10
-        brightness: 0.3
+        brightness: 0.1
         color_temp: 2202
       - elevation: 20
-        brightness: 1
+        brightness: 1.0
         color_temp: 4000
   dark_hallway:
     type: solar_elevation
     daytime: auto
     interpolation:
       - elevation: -10
-        brightness: 0.05
+        brightness: 0.2
         color_temp: 2202
       - elevation: 20
-        brightness: 1
+        brightness: 1.0
+        color_temp: 4000
+  stairs:
+    type: solar_elevation
+    daytime: manual
+    interpolation:
+      - elevation: -10
+        brightness: 0.2
+        color_temp: 2202
+      - elevation: 20
+        brightness: 1.0
+        color_temp: 4000
+  cellar_office:
+    type: solar_elevation
+    daytime: auto
+    interpolation:
+      - elevation: -10
+        brightness: 0.5
+        color_temp: 2202
+      - elevation: 20
+        brightness: 1.0
         color_temp: 4000
 lights:
   - entity_id: light.cellar_office_ceiling_lights
