@@ -137,6 +137,7 @@ lights:
     light_curve: reading
   - entity_id: light.living_room_standing_lamp_light
     light_curve: living_room
+  - entity_id: light.terrace_lights
   - entity_id: light.dining_room_table_light_light
     light_curve: dining_room
   - entity_id: light.kitchen_ceiling_lights
