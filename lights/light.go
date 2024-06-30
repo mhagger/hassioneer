@@ -97,7 +97,7 @@ func NewLight(
 
 func (l *Light) turnOn() (any, error) {
 	l.lastChange = time.Now()
-	return l.app.Service.Light.TurnOn(l.target, l.lightCurve.GetServiceData())
+	return l.app.Service.Light.TurnOn(l.target, l.lightCurve.GetServiceData(true))
 }
 
 func (l *Light) turnOff() (any, error) {

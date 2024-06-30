@@ -5,8 +5,18 @@ import (
 	"time"
 )
 
+// LightCurve determines the brightness and color temperature to use
+// for a light when adjusting is set to true.
 type LightCurve interface {
-	GetServiceData() ServiceData
+	// GetServiceData returns the `ServiceData` that defines the
+	// brightness and color temperature to use currently for a light.
+	// If it returns brightness 0, then the light should be turned
+	// off.
+	GetServiceData(force bool) ServiceData
+}
+
+func (sd ServiceData) GetServiceData(_ bool) ServiceData {
+	return sd
 }
 
 type Curve interface {
@@ -53,7 +63,7 @@ func DefaultLightCurve(elevationer Elevationer) *SimpleLightCurve {
 	}
 }
 
-func (lc *SimpleLightCurve) GetServiceData() ServiceData {
+func (lc *SimpleLightCurve) GetServiceData(_ bool) ServiceData {
 	elevation := lc.elevationer.GetSolarElevation(time.Now())
 
 	serviceData := ServiceData{
