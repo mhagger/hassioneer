@@ -99,6 +99,19 @@ func NewLight(
 	return &l, nil
 }
 
+func (l *Light) defaultOnState(adjusting bool) lightState {
+	if l.autoOff != 0 {
+		return lightStateTemporarilyOn{
+			expiration: time.Now().Add(l.autoOff),
+			adjusting:  adjusting,
+		}
+	} else {
+		return lightStateOn{
+			adjusting: adjusting,
+		}
+	}
+}
+
 func (l *Light) turnOn(sd ServiceData) (any, error) {
 	l.lastChange = time.Now()
 	return l.app.Service.Light.TurnOn(l.target, sd)
@@ -226,16 +239,7 @@ func (ls lightStateOff) Run(
 					)
 					continue
 				}
-				if l.autoOff != 0 {
-					return lightStateTemporarilyOn{
-						expiration: time.Now().Add(l.autoOff),
-						adjusting:  true,
-					}, nil
-				} else {
-					return lightStateOn{
-						adjusting: true,
-					}, nil
-				}
+				return l.defaultOnState(true), nil
 			case lightOnTemporarilyEvent:
 				sd := l.lightCurve.GetServiceData(false)
 				if !sd.On() {
@@ -318,16 +322,7 @@ func (ls lightStateOff) Run(
 							"error", err,
 						)
 					}
-					if l.autoOff != 0 {
-						return lightStateTemporarilyOn{
-							expiration: time.Now().Add(l.autoOff),
-							adjusting:  true,
-						}, nil
-					} else {
-						return lightStateOn{
-							adjusting: true,
-						}, nil
-					}
+					return l.defaultOnState(true), nil
 				}
 			case lightReportStatusEvent:
 				slog.Info("light status",
@@ -572,16 +567,7 @@ func (ls lightStateTemporarilyOn) Run(
 						"error", err,
 					)
 				}
-				if l.autoOff != 0 {
-					return lightStateTemporarilyOn{
-						expiration: time.Now().Add(l.autoOff),
-						adjusting:  true,
-					}, nil
-				} else {
-					return lightStateOn{
-						adjusting: true,
-					}, nil
-				}
+				return l.defaultOnState(true), nil
 			case lightOnTemporarilyEvent:
 				expiration := time.Now().Add(ev.duration)
 				if expiration.After(ls.expiration) {
