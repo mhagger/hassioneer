@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"time"
 
 	ga "saml.dev/gome-assistant"
 	gaapp "saml.dev/gome-assistant/app"
@@ -81,7 +82,9 @@ func (h *Handler) getLight(target ga.Target) (*Light, bool) {
 	return dh, ok
 }
 
-func (h *Handler) AddLight(target ga.Target, lc LightCurve) error {
+func (h *Handler) AddLight(
+	target ga.Target, autoOff time.Duration, lc LightCurve,
+) error {
 	targets, err := h.resolveLight(target)
 	if err != nil {
 		return fmt.Errorf("resolving light target '%s': %w", target, err)
@@ -95,7 +98,7 @@ func (h *Handler) AddLight(target ga.Target, lc LightCurve) error {
 			slog.Warn("light already specified; ignored", "target", t)
 			continue
 		}
-		l, err := NewLight(h.ctx, h.app, t, lc)
+		l, err := NewLight(h.ctx, h.app, t, autoOff, lc)
 		if err != nil {
 			slog.Error("Error preparing to manage light", "target", t, "error", err)
 			continue

@@ -29,6 +29,8 @@ type Light struct {
 
 	entity Entity
 
+	autoOff time.Duration
+
 	lightCurve LightCurve
 
 	subscription websocket.Subscription
@@ -56,7 +58,8 @@ type Light struct {
 }
 
 func NewLight(
-	ctx context.Context, app *gaapp.App, target ga.Target, lightCurve LightCurve,
+	ctx context.Context, app *gaapp.App, target ga.Target,
+	autoOff time.Duration, lightCurve LightCurve,
 ) (*Light, error) {
 	events := make(chan LightEvent, 5)
 
@@ -74,6 +77,7 @@ func NewLight(
 		app:         app,
 		target:      target,
 		entity:      lightEntity,
+		autoOff:     autoOff,
 		lightCurve:  lightCurve,
 		events:      events,
 		initialized: make(chan struct{}),
@@ -222,9 +226,16 @@ func (ls lightStateOff) Run(
 					)
 					continue
 				}
-				return lightStateOn{
-					adjusting: true,
-				}, nil
+				if l.autoOff != 0 {
+					return lightStateTemporarilyOn{
+						expiration: time.Now().Add(l.autoOff),
+						adjusting:  true,
+					}, nil
+				} else {
+					return lightStateOn{
+						adjusting: true,
+					}, nil
+				}
 			case lightOnTemporarilyEvent:
 				sd := l.lightCurve.GetServiceData(false)
 				if !sd.On() {
@@ -238,9 +249,8 @@ func (ls lightStateOff) Run(
 					)
 					continue
 				}
-				expiration := time.Now().Add(ev.duration)
 				return lightStateTemporarilyOn{
-					expiration: expiration,
+					expiration: time.Now().Add(ev.duration),
 					adjusting:  true,
 				}, nil
 			case lightBrightnessStepEvent:
@@ -255,7 +265,7 @@ func (ls lightStateOff) Run(
 					continue
 				}
 				return lightStateOn{
-					adjusting: true,
+					adjusting: false,
 				}, nil
 			case lightColorStepEvent:
 				// Do nothing.
@@ -308,9 +318,16 @@ func (ls lightStateOff) Run(
 							"error", err,
 						)
 					}
-					return lightStateOn{
-						adjusting: true,
-					}, nil
+					if l.autoOff != 0 {
+						return lightStateTemporarilyOn{
+							expiration: time.Now().Add(l.autoOff),
+							adjusting:  true,
+						}, nil
+					} else {
+						return lightStateOn{
+							adjusting: true,
+						}, nil
+					}
 				}
 			default:
 			}
@@ -545,9 +562,16 @@ func (ls lightStateTemporarilyOn) Run(
 						"error", err,
 					)
 				}
-				return lightStateOn{
-					adjusting: true,
-				}, nil
+				if l.autoOff != 0 {
+					return lightStateTemporarilyOn{
+						expiration: time.Now().Add(l.autoOff),
+						adjusting:  true,
+					}, nil
+				} else {
+					return lightStateOn{
+						adjusting: true,
+					}, nil
+				}
 			case lightOnTemporarilyEvent:
 				expiration := time.Now().Add(ev.duration)
 				if expiration.After(ls.expiration) {

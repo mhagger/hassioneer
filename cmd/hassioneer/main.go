@@ -167,7 +167,7 @@ func main() {
 				"light_curve", light.LightCurve,
 			)
 		}
-		if err := lh.AddLight(ga.EntityTarget(light.EntityID), lc); err != nil {
+		if err := lh.AddLight(ga.EntityTarget(light.EntityID), light.AutoOff, lc); err != nil {
 			slog.Warn(
 				"could not add light",
 				"light", light,
@@ -292,8 +292,9 @@ func (ipo InterpolationPointOption) ServiceData() lights.ServiceData {
 }
 
 type Light struct {
-	EntityID   string `yaml:"entity_id"`
-	LightCurve string `yaml:"light_curve"`
+	EntityID   string        `yaml:"entity_id"`
+	LightCurve string        `yaml:"light_curve"`
+	AutoOff    time.Duration `yaml:"auto_off"`
 }
 
 // readOwnOptions reads the add-on's self-managed options from
