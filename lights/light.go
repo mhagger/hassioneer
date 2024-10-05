@@ -268,9 +268,7 @@ func (ls lightStateOff) Run(
 					slog.Error("failed to turn on light", "error", err)
 					continue
 				}
-				return lightStateOn{
-					adjusting: false,
-				}, nil
+				return l.defaultOnState(false), nil
 			case lightColorStepEvent:
 				// Do nothing.
 			case lightOffEvent:
@@ -430,9 +428,7 @@ func (ls lightStateOn) Run(
 						"error", err,
 					)
 				}
-				return lightStateOn{
-					adjusting: false,
-				}, nil
+				return l.defaultOnState(false), nil
 			case lightColorStepEvent:
 				if l.entity.Attributes.ColorTempKelvin == nil {
 					// Unexpected. Do nothing.
@@ -455,9 +451,7 @@ func (ls lightStateOn) Run(
 					)
 					continue
 				}
-				return lightStateOn{
-					adjusting: false,
-				}, nil
+				return l.defaultOnState(false), nil
 			case lightStateChangedEvent:
 				oldEntity := l.entity
 				var err error
@@ -493,9 +487,7 @@ func (ls lightStateOn) Run(
 					// Keep the brightness and/or color temperature
 					// that they set (i.e., stop adjusting those
 					// ourselves):
-					return lightStateOn{
-						adjusting: false,
-					}, nil
+					return l.defaultOnState(false), nil
 				}
 			case lightReportStatusEvent:
 				slog.Info("light status",
@@ -619,9 +611,7 @@ func (ls lightStateTemporarilyOn) Run(
 					)
 					continue
 				}
-				return lightStateOn{
-					adjusting: false,
-				}, nil
+				return l.defaultOnState(false), nil
 			case lightColorStepEvent:
 				if l.entity.Attributes.ColorTempKelvin == nil {
 					// Unexpected. Do nothing.
@@ -643,9 +633,7 @@ func (ls lightStateTemporarilyOn) Run(
 						"error", err,
 					)
 				}
-				return lightStateOn{
-					adjusting: false,
-				}, nil
+				return l.defaultOnState(false), nil
 			case lightStateChangedEvent:
 				oldEntity := l.entity
 				var err error
@@ -680,10 +668,8 @@ func (ls lightStateTemporarilyOn) Run(
 					// The user has adjusted the light "manually".
 					// Keep the brightness and/or color temperature
 					// that they set (i.e., stop adjusting those
-					// ourselves), and turn off the timer:
-					return lightStateOn{
-						adjusting: false,
-					}, nil
+					// ourselves):
+					return l.defaultOnState(false), nil
 				}
 			case lightReportStatusEvent:
 				slog.Info("light status",
