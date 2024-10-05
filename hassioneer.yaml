@@ -127,10 +127,13 @@ lights:
     light_curve: cellar_office
   - entity_id: light.upstairs_hall_ceiling_light_light_2
     light_curve: dark_hallway
+    auto_off: 3m
   - entity_id: light.entryway_ceiling_lights
     light_curve: hallway
+    auto_off: 3m
   - entity_id: light.stairs_up_lights
     light_curve: stairs
+    auto_off: 3m
   - entity_id: light.living_room_ceiling_lights
     light_curve: living_room
   - entity_id: light.living_room_reading_light
@@ -146,3 +149,4 @@ lights:
     light_curve: bathroom
   - entity_id: light.cellar_hallway_ceiling_lights
     light_curve: dark_hallway
+    auto_off: 3m
