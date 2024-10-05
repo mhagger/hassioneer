@@ -123,6 +123,11 @@ func main() {
 
 	<-app.Ready()
 
+	// This handler listens for any ZHA events coming from buttons,
+	// and converts them into `ahb_controller_event`s with actions
+	// `button_$name_$action`, where the name is `up`, `down`, `left`,
+	// or `right` and the action is `short`, `single`, `double`,
+	// `long`, `repeat`, or `release`.
 	zh := zha.NewHandler(ctx, app)
 	app.RegisterEventListener(
 		gaapp.
@@ -132,6 +137,11 @@ func main() {
 			Build(),
 	)
 
+	// Create a handler that listens for `ahb_target_event`s for
+	// configured lights, and controls the light accordingly. The
+	// supported event actions are `light_on`, `light_on_temporarily`,
+	// `light_off`, `light_brightness_up`, `light_brightness_down`,
+	// `light_color_up`, or `light_color_down`.
 	lightCurves := make(map[string]lights.LightCurve)
 	elevationer := lights.NewLocation(app.State.Latitude(), app.State.Longitude())
 	for name, lco := range ownOptions.LightCurves {
