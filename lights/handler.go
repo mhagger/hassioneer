@@ -82,6 +82,17 @@ func (h *Handler) getLight(target ga.Target) (*Light, bool) {
 	return dh, ok
 }
 
+func (h *Handler) getAllLights() []*Light {
+	h.lock.RLock()
+	defer h.lock.RUnlock()
+
+	lights := make([]*Light, 0, len(h.lights))
+	for _, l := range h.lights {
+		lights = append(lights, l)
+	}
+	return lights
+}
+
 func (h *Handler) AddLight(
 	target ga.Target, autoOff time.Duration, lc LightCurve,
 ) error {
@@ -126,6 +137,14 @@ func (h *Handler) Handle(ev websocket.Event) {
 		"event", ev,
 		"event_data", string(ev.RawData),
 	)
+
+	if ed.Action == "light_report_status" {
+		lights := h.getAllLights()
+		for _, l := range lights {
+			l.ReportStatus()
+		}
+		return
+	}
 
 	var lights []*Light
 	for _, target := range ed.Targets.Targets() {

@@ -329,6 +329,11 @@ func (ls lightStateOff) Run(
 						}, nil
 					}
 				}
+			case lightReportStatusEvent:
+				slog.Info("light status",
+					"light", l.target,
+					"state", ls,
+				)
 			default:
 			}
 		case <-ctx.Done():
@@ -497,6 +502,11 @@ func (ls lightStateOn) Run(
 						adjusting: false,
 					}, nil
 				}
+			case lightReportStatusEvent:
+				slog.Info("light status",
+					"light", l.target,
+					"state", ls,
+				)
 			default:
 			}
 		case <-tick:
@@ -689,6 +699,11 @@ func (ls lightStateTemporarilyOn) Run(
 						adjusting: false,
 					}, nil
 				}
+			case lightReportStatusEvent:
+				slog.Info("light status",
+					"light", l.target,
+					"state", ls,
+				)
 			default:
 			}
 		case <-timer.C:
@@ -875,6 +890,17 @@ func (l *Light) stateChanged(msg websocket.Message) {
 	}
 
 	l.injectEvent(lightStateChangedEvent{msg: scMsg})
+}
+
+type lightReportStatusEvent struct {
+}
+
+func (_ lightReportStatusEvent) String() string {
+	return "lightReportStatus"
+}
+
+func (l *Light) ReportStatus() {
+	l.injectEvent(lightReportStatusEvent{})
 }
 
 // Three `state_changed` events for one light as it got subscribed to
