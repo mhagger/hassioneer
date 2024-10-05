@@ -110,7 +110,7 @@ func main() {
 	defer connectCancel()
 	app, err := gaapp.NewAppFromConfig(connectCtx, config)
 	if err != nil {
-		slog.Error("Error connecting to HASS:", "error", err)
+		slog.Error("error connecting to HASS", "err", err)
 		os.Exit(1)
 	}
 
