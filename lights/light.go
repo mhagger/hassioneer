@@ -184,6 +184,11 @@ func (l *Light) run(ctx context.Context, events <-chan LightEvent, on bool) {
 		state = l.defaultOnState(true)
 	}
 
+	slog.Info("inferred light initial status",
+		"light", l.target,
+		"state", state,
+	)
+
 	for {
 		var err error
 		state, err = state.Run(ctx, l, events)
