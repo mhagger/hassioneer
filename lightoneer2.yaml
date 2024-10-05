@@ -344,7 +344,7 @@ action:
   - conditions: '{{ action == "brightness_down" and states(light) == "on" }}'
     sequence:
     - choose:
-      - conditions: '{{ smooth_power_off and state_attr(light,"brightness") == min_brightness }}'
+      - conditions: '{{ smooth_power_off and state_attr(light,"brightness") <= min_brightness }}'
         sequence:
         - event: ahb_target_event
           event_data:
@@ -363,7 +363,7 @@ action:
   - conditions: '{{ action == "brightness_down_repeat" and states(light) == "on"  }}'
     sequence:
     - choose:
-      - conditions: '{{ smooth_power_off and state_attr(light,"brightness") == min_brightness }}'
+      - conditions: '{{ smooth_power_off and state_attr(light,"brightness") <= min_brightness }}'
         sequence:
         - event: ahb_target_event
           event_data:
