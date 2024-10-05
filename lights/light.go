@@ -181,9 +181,7 @@ func (l *Light) run(ctx context.Context, events <-chan LightEvent, on bool) {
 
 	var state lightState = lightStateOff{}
 	if on {
-		state = lightStateOn{
-			adjusting: true,
-		}
+		state = l.defaultOnState(true)
 	}
 
 	for {
