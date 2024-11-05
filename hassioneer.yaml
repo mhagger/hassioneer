@@ -1,3 +1,7 @@
+# The device IDs can be found by going to the device info page and
+# reading it out of the URL. Supposedly, it is discouraged to use
+# device IDs anymore but I think that I didn't find another way to
+# retrieve the properties of the lights.
 buttons:
   - name: Cellar office ceiling light remote
     device_id: 878fae3d8bfd330a6f99fe73f5dd7c8e
@@ -17,39 +21,49 @@ buttons:
     device_id: 9a0ed6335d90538b382163c6b0be754d
   - name: Stairs up remote
     device_id: 3c34f0f0de2bb81af3214f98234f9db0
+  - name: Upstairs bathroom light remote
+    device_id: a857c6d035ee684a4782e0eca0db3266
   - name: Terrace remote
     device_id: a786b1bd9c863b2fef7f67910b50af8e
-  - name: Stairs up remote
-    device_id: 3c34f0f0de2bb81af3214f98234f9db0
 light_curves:
-  bedroom:
-    type: solar_elevation
-    daytime: manual
-    interpolation:
-      - elevation: -10
-        brightness: 0.05
-        color_temp: 2202
-      - elevation: 20
-        brightness: 1.0
-        color_temp: 4000
   bathroom:
     type: solar_elevation
     daytime: manual
     interpolation:
       - elevation: -10
-        brightness: 0.05
+        brightness: 0.4
         color_temp: 2202
-      - elevation: 20
+      - elevation: 10
         brightness: 1.0
         color_temp: 4000
-  kitchen:
+  bedroom:
     type: solar_elevation
     daytime: manual
     interpolation:
       - elevation: -10
-        brightness: 0.5
+        brightness: 0.2
         color_temp: 2202
-      - elevation: 20
+      - elevation: 10
+        brightness: 1.0
+        color_temp: 4000
+  cellar_office:
+    type: solar_elevation
+    daytime: auto
+    interpolation:
+      - elevation: -10
+        brightness: 0.6
+        color_temp: 2202
+      - elevation: 10
+        brightness: 1.0
+        color_temp: 4000
+  dark_hallway:
+    type: solar_elevation
+    daytime: auto
+    interpolation:
+      - elevation: -10
+        brightness: 0.8
+        color_temp: 2202
+      - elevation: 10
         brightness: 1.0
         color_temp: 4000
   dining_room:
@@ -57,19 +71,39 @@ light_curves:
     daytime: manual
     interpolation:
       - elevation: -10
-        brightness: 0.5
+        brightness: 0.7
         color_temp: 2202
-      - elevation: 20
+      - elevation: 10
         brightness: 1.0
         color_temp: 4000
+  hallway:
+    type: solar_elevation
+    daytime: manual
+    interpolation:
+      - elevation: -10
+        brightness: 0.8
+        color_temp: 2202
+      - elevation: 10
+        brightness: 1.0
+        color_temp: 4000
+  kitchen:
+    type: solar_elevation
+    daytime: manual
+    interpolation:
+      - elevation: -10
+        brightness: 0.4
+        color_temp: 2202
+      - elevation: 10
+        brightness: 0.6
+        color_temp: 2800
   living_room:
     type: solar_elevation
     daytime: manual
     interpolation:
       - elevation: -10
-        brightness: 0.2
+        brightness: 0.5
         color_temp: 2202
-      - elevation: 20
+      - elevation: 10
         brightness: 1.0
         color_temp: 4000
   reading:
@@ -79,27 +113,7 @@ light_curves:
       - elevation: -10
         brightness: 1.0
         color_temp: 3400
-      - elevation: 20
-        brightness: 1.0
-        color_temp: 4000
-  hallway:
-    type: solar_elevation
-    daytime: manual
-    interpolation:
-      - elevation: -10
-        brightness: 0.1
-        color_temp: 2202
-      - elevation: 20
-        brightness: 1.0
-        color_temp: 4000
-  dark_hallway:
-    type: solar_elevation
-    daytime: auto
-    interpolation:
-      - elevation: -10
-        brightness: 0.2
-        color_temp: 2202
-      - elevation: 20
+      - elevation: 10
         brightness: 1.0
         color_temp: 4000
   stairs:
@@ -107,46 +121,38 @@ light_curves:
     daytime: manual
     interpolation:
       - elevation: -10
-        brightness: 0.2
-        color_temp: 2202
-      - elevation: 20
         brightness: 1.0
-        color_temp: 4000
-  cellar_office:
-    type: solar_elevation
-    daytime: auto
-    interpolation:
-      - elevation: -10
-        brightness: 0.5
         color_temp: 2202
-      - elevation: 20
+      - elevation: 10
         brightness: 1.0
         color_temp: 4000
 lights:
-  - entity_id: light.cellar_office_ceiling_lights
-    light_curve: cellar_office
-  - entity_id: light.upstairs_hall_ceiling_light_light_2
+  - entity_id: light.cellar_hallway_ceiling_lights
     light_curve: dark_hallway
     auto_off: 3m
+  - entity_id: light.cellar_office_ceiling_light
+    light_curve: cellar_office
+  - entity_id: light.dining_room_table_light_light
+    light_curve: dining_room
   - entity_id: light.entryway_ceiling_lights
     light_curve: hallway
     auto_off: 3m
-  - entity_id: light.stairs_up_lights
-    light_curve: stairs
-    auto_off: 3m
+  - entity_id: light.ground_floor_bathroom_ceiling_light_light
+    light_curve: bathroom
+  - entity_id: light.kitchen_ceiling_light
+    light_curve: kitchen
   - entity_id: light.living_room_ceiling_lights
     light_curve: living_room
   - entity_id: light.living_room_reading_light
     light_curve: reading
   - entity_id: light.living_room_standing_lamp_light
     light_curve: living_room
+  - entity_id: light.stairs_up_lights
+    light_curve: stairs
+    auto_off: 3m
   - entity_id: light.terrace_lights
-  - entity_id: light.dining_room_table_light_light
-    light_curve: dining_room
-  - entity_id: light.kitchen_ceiling_lights
-    light_curve: kitchen
-  - entity_id: light.ground_floor_bathroom_ceiling_light_light
+  - entity_id: light.upstairs_bathroom_light_over_mirror
     light_curve: bathroom
-  - entity_id: light.cellar_hallway_ceiling_lights
+  - entity_id: light.upstairs_hall_ceiling_light_light_2
     light_curve: dark_hallway
     auto_off: 3m
