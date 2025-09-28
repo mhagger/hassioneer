@@ -125,7 +125,7 @@ func (l *Light) turnOff() (any, error) {
 // userAdjustment returns true iff the change from `oldState` to
 // `newState` appears to be a user adjustment of the light.
 func (l *Light) userAdjustment(oldState, newState Entity) bool {
-	elapsed := time.Now().Sub(l.lastChange)
+	elapsed := time.Since(l.lastChange)
 	if elapsed < DeadTime {
 		// We've recently made a change to the light. The change event
 		// is probably that change being reported back to us, so
