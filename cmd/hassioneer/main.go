@@ -167,7 +167,9 @@ func main() {
 				"light_curve", light.LightCurve,
 			)
 		}
-		if err := lh.AddLight(ga.EntityTarget(light.EntityID), light.AutoOff, lc); err != nil {
+		if err := lh.AddLight(
+			ga.EntityTarget(light.EntityID), light.AutoOff, light.DimToOff, lc,
+		); err != nil {
 			slog.Warn(
 				"could not add light",
 				"light", light,
@@ -295,6 +297,7 @@ type Light struct {
 	EntityID   string        `yaml:"entity_id"`
 	LightCurve string        `yaml:"light_curve"`
 	AutoOff    time.Duration `yaml:"auto_off"`
+	DimToOff   bool          `yaml:"dim_to_off"`
 }
 
 // readOwnOptions reads the add-on's self-managed options from

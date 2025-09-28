@@ -14,7 +14,10 @@ import (
 	"saml.dev/gome-assistant/websocket"
 )
 
-const ReactToChangeEvents = true
+const (
+	ReactToChangeEvents     = true
+	MinBrightness       int = 3
+)
 
 type LightEvent fmt.Stringer
 
@@ -30,6 +33,11 @@ type Light struct {
 	entity Entity
 
 	autoOff time.Duration
+
+	// If the light is dimmed below its minimum brightness value,
+	// should it turn off (as opposed to staying at its minimum
+	// value)?
+	dimToOff bool
 
 	lightCurve LightCurve
 
@@ -59,7 +67,7 @@ type Light struct {
 
 func NewLight(
 	ctx context.Context, app *gaapp.App, target ga.Target,
-	autoOff time.Duration, lightCurve LightCurve,
+	autoOff time.Duration, dimToOff bool, lightCurve LightCurve,
 ) (*Light, error) {
 	events := make(chan LightEvent, 5)
 
@@ -78,6 +86,7 @@ func NewLight(
 		target:      target,
 		entity:      lightEntity,
 		autoOff:     autoOff,
+		dimToOff:    dimToOff,
 		lightCurve:  lightCurve,
 		events:      events,
 		initialized: make(chan struct{}),
@@ -264,8 +273,12 @@ func (ls lightStateOff) Run(
 				if ev.step <= 0 {
 					continue
 				}
-				// It's a brightness increase. Turn the light on.
+				// It's a brightness increase. Turn the light on. Get
+				// the starting settings from the light curve…
 				sd := l.lightCurve.GetServiceData(true)
+				// …and use the color from there, but start at the
+				// minimum brightness:
+				sd.Brightness = MinBrightness
 				_, err := l.turnOn(sd)
 				if err != nil {
 					slog.Error("failed to turn on light", "error", err)
@@ -408,17 +421,21 @@ func (ls lightStateOn) Run(
 				}
 				oldBrightness := *l.entity.Attributes.Brightness
 				newBrightness := oldBrightness + int(ev.step)
-				if newBrightness < 1 {
-					// Turn off light.
-					_, err := l.turnOff()
-					if err != nil {
-						slog.Error(
-							"turning light off based on brightness changed",
-							"error", err,
-						)
-						continue
+				if newBrightness < MinBrightness {
+					if l.dimToOff {
+						// Turn off light.
+						_, err := l.turnOff()
+						if err != nil {
+							slog.Error(
+								"turning light off based on brightness changed",
+								"error", err,
+							)
+							continue
+						}
+						return lightStateOff{}, nil
+					} else {
+						newBrightness = MinBrightness
 					}
-					return lightStateOff{}, nil
 				} else if newBrightness > 255 {
 					newBrightness = 255
 				}
@@ -590,17 +607,21 @@ func (ls lightStateTemporarilyOn) Run(
 				}
 				oldBrightness := *l.entity.Attributes.Brightness
 				newBrightness := oldBrightness + int(ev.step)
-				if newBrightness < 1 {
-					// Turn off light.
-					_, err := l.turnOff()
-					if err != nil {
-						slog.Error(
-							"turning light off based on brightness down",
-							"error", err,
-						)
-						continue
+				if newBrightness < MinBrightness {
+					if l.dimToOff {
+						// Turn off light.
+						_, err := l.turnOff()
+						if err != nil {
+							slog.Error(
+								"turning light off based on brightness down",
+								"error", err,
+							)
+							continue
+						}
+						return lightStateOff{}, nil
+					} else {
+						newBrightness = MinBrightness
 					}
-					return lightStateOff{}, nil
 				} else if newBrightness > 255 {
 					newBrightness = 255
 				}

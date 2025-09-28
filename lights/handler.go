@@ -94,7 +94,7 @@ func (h *Handler) getAllLights() []*Light {
 }
 
 func (h *Handler) AddLight(
-	target ga.Target, autoOff time.Duration, lc LightCurve,
+	target ga.Target, autoOff time.Duration, dimToOff bool, lc LightCurve,
 ) error {
 	targets, err := h.resolveLight(target)
 	if err != nil {
@@ -109,7 +109,7 @@ func (h *Handler) AddLight(
 			slog.Warn("light already specified; ignored", "target", t)
 			continue
 		}
-		l, err := NewLight(h.ctx, h.app, t, autoOff, lc)
+		l, err := NewLight(h.ctx, h.app, t, autoOff, dimToOff, lc)
 		if err != nil {
 			slog.Error("Error preparing to manage light", "target", t, "error", err)
 			continue
