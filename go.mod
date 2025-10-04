@@ -19,4 +19,4 @@ require (
 	github.com/rogpeppe/go-internal v1.9.0 // indirect
 )
 
-replace saml.dev/gome-assistant => ../../gome-assistant/git
+replace saml.dev/gome-assistant => github.com/mhagger/gome-assistant v0.0.0-20240615195405-22584dd2d0ff
