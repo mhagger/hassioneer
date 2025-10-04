@@ -14,3 +14,5 @@ schema:
   loglevel: str
 options:
   loglevel: WARN
+map:
+  - addon_config

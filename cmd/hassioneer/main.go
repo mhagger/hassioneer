@@ -78,13 +78,19 @@ func main() {
 
 	slog.Info("options read", "options", options)
 
-	ownOptions, err := readOwnOptions()
+	wd, err := os.Getwd()
+	if err == nil {
+		slog.Info("current directory", "path", wd)
+	}
+
+	path := "/config/main.yaml"
+	ownOptions, err := readOwnOptions(path)
 	if err != nil {
-		slog.Error("error reading own options", "path", "hassioneer.yaml", "err", err)
+		slog.Error("reading own options", "path", path, "err", err)
 		return
 	}
 
-	slog.Info("own options read", "options", ownOptions)
+	slog.Info("own options read", "path", path, "options", ownOptions)
 
 	logOptions := slog.HandlerOptions{
 		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
@@ -301,14 +307,9 @@ type Light struct {
 }
 
 // readOwnOptions reads the add-on's self-managed options from
-// `hassioneer.yaml`
-func readOwnOptions() (OwnOptions, error) {
-	wd, err := os.Getwd()
-	if err == nil {
-		slog.Info("current directory", "path", wd)
-	}
-
-	f, err := os.Open("hassioneer.yaml")
+// the `addon_config`.
+func readOwnOptions(path string) (OwnOptions, error) {
+	f, err := os.Open(path)
 	if err != nil {
 		return OwnOptions{}, err
 	}
