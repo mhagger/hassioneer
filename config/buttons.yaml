@@ -1,0 +1,27 @@
+# The device IDs can be found by going to the device info page and
+# reading it out of the URL. (Supposedly, it is discouraged to use
+# device IDs anymore, but I didn't find another way to handle one of
+# these devices as a whole.)
+buttons:
+  - name: Cellar office ceiling light remote
+    device_id: 878fae3d8bfd330a6f99fe73f5dd7c8e
+  - name: Dining room light remote
+    device_id: ad201e433bd52d87fbf4cb4ab04ec4f9
+  - name: Entrance by kitchen remote
+    device_id: 50f1b13c23aa26bccd8c7ad3cbb66db5
+  - name: Entryway remote
+    device_id: 754c84934a072084db1321e5d5b524a3
+  - name: Kitchen remote
+    device_id: f9efe75097b54f25c62eb3850dba5219
+  - name: Living room ceiling light remote
+    device_id: 5226b360ecd0fade2616ef0a8e4faac2
+  - name: Living room reading light remote
+    device_id: aa0530e6ec1f1923223eb640da01026f
+  - name: Living room standing lamp remote
+    device_id: 9a0ed6335d90538b382163c6b0be754d
+  - name: Stairs up remote
+    device_id: 3c34f0f0de2bb81af3214f98234f9db0
+  - name: Upstairs bathroom light remote
+    device_id: a857c6d035ee684a4782e0eca0db3266
+  - name: Terrace remote
+    device_id: a786b1bd9c863b2fef7f67910b50af8e

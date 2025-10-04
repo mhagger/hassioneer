@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -83,14 +84,19 @@ func main() {
 		slog.Info("current directory", "path", wd)
 	}
 
-	path := "/config/main.yaml"
-	ownOptions, err := readOwnOptions(path)
-	if err != nil {
-		slog.Error("reading own options", "path", path, "err", err)
+	var buttonsOptions ButtonsOptions
+	if err := readOwnOptions("buttons.yaml", &buttonsOptions); err != nil {
+		slog.Error("reading button options", "err", err)
 		return
 	}
+	slog.Info("button options read", "options", buttonsOptions)
 
-	slog.Info("own options read", "path", path, "options", ownOptions)
+	var lightsOptions LightsOptions
+	if err := readOwnOptions("lights.yaml", &lightsOptions); err != nil {
+		slog.Error("reading light options", "err", err)
+		return
+	}
+	slog.Info("light options read", "options", lightsOptions)
 
 	logOptions := slog.HandlerOptions{
 		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
@@ -150,7 +156,7 @@ func main() {
 	// `light_color_up`, or `light_color_down`.
 	lightCurves := make(map[string]lights.LightCurve)
 	elevationer := lights.NewLocation(app.State.Latitude(), app.State.Longitude())
-	for name, lco := range ownOptions.LightCurves {
+	for name, lco := range lightsOptions.LightCurves {
 		lc, err := lco.makeLightCurve(elevationer)
 		if err != nil {
 			slog.Error(
@@ -164,7 +170,7 @@ func main() {
 	}
 
 	lh := lights.NewHandler(ctx, app)
-	for _, light := range ownOptions.Lights {
+	for _, light := range lightsOptions.Lights {
 		lc, ok := lightCurves[light.LightCurve]
 		if !ok {
 			slog.Error(
@@ -221,8 +227,11 @@ func readOptions() (Options, error) {
 	return options, nil
 }
 
-type OwnOptions struct {
-	Buttons     []Button                     `yaml:"buttons"`
+type ButtonsOptions struct {
+	Buttons []Button `yaml:"buttons"`
+}
+
+type LightsOptions struct {
 	LightCurves map[string]LightCurveOptions `yaml:"light_curves"`
 	Lights      []Light                      `yaml:"lights"`
 }
@@ -306,20 +315,21 @@ type Light struct {
 	DimToOff   bool          `yaml:"dim_to_off"`
 }
 
-// readOwnOptions reads the add-on's self-managed options from
-// the `addon_config`.
-func readOwnOptions(path string) (OwnOptions, error) {
+// readOwnOptions reads self-managed options of the add-on from the
+// `addon_config` in `/config`. The first argument is the filename
+// relative to that path.
+func readOwnOptions(filename string, v any) error {
+	path := filepath.Join("/config", filename)
 	f, err := os.Open(path)
 	if err != nil {
-		return OwnOptions{}, err
+		return fmt.Errorf("opening config file '%s': %w", path, err)
 	}
 	defer f.Close()
 
 	decoder := yaml.NewDecoder(f)
-	var options OwnOptions
-	if err := decoder.Decode(&options); err != nil {
-		return OwnOptions{}, err
+	if err := decoder.Decode(v); err != nil {
+		return fmt.Errorf("parsing YAML options '%s': %w", path, err)
 	}
 
-	return options, nil
+	return nil
 }
