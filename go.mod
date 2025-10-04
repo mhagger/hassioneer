@@ -1,6 +1,6 @@
 module github.com/mhagger/hassioneer
 
-go 1.22.1
+go 1.25
 
 require (
 	github.com/nathan-osman/go-sunrise v1.1.0

@@ -1,6 +1,6 @@
 ARG BUILD_FROM
 
-FROM golang:1.22-alpine AS build
+FROM golang:1.25-alpine AS build
 
 RUN mkdir /src
 WORKDIR /src
