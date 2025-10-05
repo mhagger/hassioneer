@@ -8,10 +8,147 @@ import (
 	"sync"
 	"time"
 
+	"github.com/mhagger/hassioneer/options"
 	ga "saml.dev/gome-assistant"
 	gaapp "saml.dev/gome-assistant/app"
 	"saml.dev/gome-assistant/websocket"
 )
+
+type LightsOptions struct {
+	LightCurves map[string]LightCurveOptions `yaml:"light_curves"`
+	Lights      []LightOptions               `yaml:"lights"`
+}
+
+// Example config:
+//
+// > stairs:
+// > - type: solar_elevation
+// >   daytime: manual
+// >   interpolation:
+// >   - elevation: -10
+// >     brightness: 0.2
+// >     color_temp: 2202
+// >   - elevation: 20
+// >     brightness: 1
+// >     color_temp: 4000
+type LightCurveOptions struct {
+	// Type can only be "solar_elevation".
+	Type string `yaml:"type"`
+
+	// Daytime can be:
+	//	* "auto" — light turns on and off normally, including via motion sensors.
+	//	* "manual" — light ignores motion sensors but can be turned on manually.
+	//
+	// Default is "auto".
+	Daytime string `yaml:"daytime"`
+
+	InterpolationPoints []InterpolationPointOption `yaml:"interpolation"`
+}
+
+func (lco LightCurveOptions) makeLightCurve(elevationer Elevationer) (LightCurve, error) {
+	ips := make([]InterpolationPoint, 0, len(lco.InterpolationPoints)+2)
+
+	// FIXME: add sanity checks.
+
+	if len(lco.InterpolationPoints) == 0 {
+		return DefaultServiceData, nil
+	}
+
+	for _, p := range lco.InterpolationPoints {
+		ips = append(
+			ips,
+			InterpolationPoint{
+				Elevation:   p.Elevation,
+				ServiceData: p.ServiceData(),
+			},
+		)
+	}
+
+	return NewInterpolatedLightCurve(elevationer, ips, lco.Daytime == "manual"), nil
+}
+
+// Example config:
+//
+// > - elevation: -10
+// >   brightness: 0.2
+// >   color_temp: 2202
+type InterpolationPointOption struct {
+	Elevation  float64 `yaml:"elevation"`
+	Brightness float64 `yaml:"brightness"`
+	ColorTemp  float64 `yaml:"color_temp"`
+}
+
+// ServiceData returns the `ServiceData` value corresponding to
+// `ipo`'s brightness and color temperature.
+func (ipo InterpolationPointOption) ServiceData() ServiceData {
+	return NewServiceData(ipo.Brightness, ipo.ColorTemp)
+}
+
+type LightOptions struct {
+	EntityID   string        `yaml:"entity_id"`
+	LightCurve string        `yaml:"light_curve"`
+	AutoOff    time.Duration `yaml:"auto_off"`
+	DimToOff   bool          `yaml:"dim_to_off"`
+}
+
+// InitializeHandler creates and registers a handler that listens for
+// `ahb_target_event`s for configured lights, and controls the light
+// accordingly. The supported event actions are `light_on`,
+// `light_on_temporarily`, `light_off`, `light_brightness_up`,
+// `light_brightness_down`, `light_color_up`, or `light_color_down`.
+func InitializeHandler(ctx context.Context, app *gaapp.App) error {
+	var lightsOptions LightsOptions
+	if err := options.ReadOwn("lights.yaml", &lightsOptions); err != nil {
+		return fmt.Errorf("reading light options: %w", err)
+	}
+	slog.Info("light options read", "options", lightsOptions)
+
+	lightCurves := make(map[string]LightCurve)
+	elevationer := NewLocation(app.State.Latitude(), app.State.Longitude())
+	for name, lco := range lightsOptions.LightCurves {
+		lc, err := lco.makeLightCurve(elevationer)
+		if err != nil {
+			slog.Error(
+				"invalid light curve options; using constant brightness",
+				"name", name,
+				"light_curve_options", lco,
+			)
+			lc = DefaultServiceData
+		}
+		lightCurves[name] = lc
+	}
+
+	lh := NewHandler(ctx, app)
+	for _, light := range lightsOptions.Lights {
+		lc, ok := lightCurves[light.LightCurve]
+		if !ok {
+			slog.Error(
+				"invalid light curve for light",
+				"light", light,
+				"light_curve", light.LightCurve,
+			)
+		}
+		if err := lh.AddLight(
+			ga.EntityTarget(light.EntityID), light.AutoOff, light.DimToOff, lc,
+		); err != nil {
+			slog.Warn(
+				"could not add light",
+				"light", light,
+				"error", err,
+			)
+		}
+	}
+
+	app.RegisterEventListener(
+		gaapp.
+			NewEventListener().
+			EventTypes("ahb_target_event").
+			Call(lh.Handle).
+			Build(),
+	)
+
+	return nil
+}
 
 type Handler struct {
 	ctx context.Context
