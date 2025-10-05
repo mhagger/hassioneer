@@ -84,20 +84,6 @@ func main() {
 		slog.Info("current directory", "path", wd)
 	}
 
-	var buttonsOptions ButtonsOptions
-	if err := readOwnOptions("buttons.yaml", &buttonsOptions); err != nil {
-		slog.Error("reading button options", "err", err)
-		return
-	}
-	slog.Info("button options read", "options", buttonsOptions)
-
-	var lightsOptions LightsOptions
-	if err := readOwnOptions("lights.yaml", &lightsOptions); err != nil {
-		slog.Error("reading light options", "err", err)
-		return
-	}
-	slog.Info("light options read", "options", lightsOptions)
-
 	logOptions := slog.HandlerOptions{
 		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
 			if a.Key != slog.TimeKey {
@@ -135,11 +121,34 @@ func main() {
 
 	<-app.Ready()
 
-	// This handler listens for any ZHA events coming from buttons,
-	// and converts them into `ahb_controller_event`s with actions
-	// `button_$name_$action`, where the name is `up`, `down`, `left`,
-	// or `right` and the action is `short`, `single`, `double`,
-	// `long`, `repeat`, or `release`.
+	if err := initializeButtonsHandler(ctx, app); err != nil {
+		slog.Error("error initializing button handler", "err", err)
+	}
+
+	if err := initializeLightsHandler(ctx, app); err != nil {
+		slog.Error("error initializing light handler", "err", err)
+	}
+
+	if err := eg.Wait(); err != nil {
+		slog.Error("Error returned by application", "error", err)
+	}
+}
+
+// initializeButtonsHandler creates and registers a handler that
+// listens for `zha_event`s that look like they come from buttons, and
+// converts them into `ahb_controller_event`s with actions
+// `button_$name_$action`, where the name is `up`, `down`, `left`, or
+// `right` and the action is `short`, `single`, `double`, `long`,
+// `repeat`, or `release`.
+func initializeButtonsHandler(ctx context.Context, app *gaapp.App) error {
+	// The `buttonOptions` are currently ignored. The button handler
+	// just reacts to any ZHA events that looks like buttons.
+	var buttonsOptions ButtonsOptions
+	if err := readOwnOptions("buttons.yaml", &buttonsOptions); err != nil {
+		return fmt.Errorf("reading button options: %w", err)
+	}
+	slog.Info("button options read", "options", buttonsOptions)
+
 	zh := zha.NewHandler(ctx, app)
 	app.RegisterEventListener(
 		gaapp.
@@ -149,11 +158,21 @@ func main() {
 			Build(),
 	)
 
-	// Create a handler that listens for `ahb_target_event`s for
-	// configured lights, and controls the light accordingly. The
-	// supported event actions are `light_on`, `light_on_temporarily`,
-	// `light_off`, `light_brightness_up`, `light_brightness_down`,
-	// `light_color_up`, or `light_color_down`.
+	return nil
+}
+
+// initializeLightsHandler creates and registers a handler that
+// listens for `ahb_target_event`s for configured lights, and controls
+// the light accordingly. The supported event actions are `light_on`,
+// `light_on_temporarily`, `light_off`, `light_brightness_up`,
+// `light_brightness_down`, `light_color_up`, or `light_color_down`.
+func initializeLightsHandler(ctx context.Context, app *gaapp.App) error {
+	var lightsOptions LightsOptions
+	if err := readOwnOptions("lights.yaml", &lightsOptions); err != nil {
+		return fmt.Errorf("reading light options: %w", err)
+	}
+	slog.Info("light options read", "options", lightsOptions)
+
 	lightCurves := make(map[string]lights.LightCurve)
 	elevationer := lights.NewLocation(app.State.Latitude(), app.State.Longitude())
 	for name, lco := range lightsOptions.LightCurves {
@@ -198,9 +217,7 @@ func main() {
 			Build(),
 	)
 
-	if err := eg.Wait(); err != nil {
-		slog.Error("Error returned by application", "error", err)
-	}
+	return nil
 }
 
 type Options struct {
