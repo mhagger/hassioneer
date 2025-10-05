@@ -123,10 +123,11 @@ func InitializeHandler(ctx context.Context, app *gaapp.App) error {
 		lc, ok := lightCurves[light.LightCurve]
 		if !ok {
 			slog.Error(
-				"invalid light curve for light",
+				"invalid light curve for light; using default",
 				"light", light,
 				"light_curve", light.LightCurve,
 			)
+			lc = DefaultLightCurve
 		}
 		if err := lh.AddLight(
 			ga.EntityTarget(light.EntityID), light.AutoOff, light.DimToOff, lc,
