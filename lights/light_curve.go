@@ -16,10 +16,6 @@ type LightCurve interface {
 	GetServiceData(force bool) ServiceData
 }
 
-func (sd ServiceData) GetServiceData(_ bool) ServiceData {
-	return sd
-}
-
 type Curve interface {
 	Evaluate(x float64) float64
 }

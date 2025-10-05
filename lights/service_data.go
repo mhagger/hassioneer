@@ -31,6 +31,12 @@ func (sd ServiceData) On() bool {
 	return sd.Brightness != 0
 }
 
+// GetServiceData makes `ServiceData` implement `LightCurve` (i.e., by
+// always returning itself).
+func (sd ServiceData) GetServiceData(_ bool) ServiceData {
+	return sd
+}
+
 var DefaultServiceData = NewServiceData(1, 4000)
 
 func MiredsToKelvin(mireds float64) float64 {
