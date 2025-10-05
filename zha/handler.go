@@ -12,21 +12,21 @@ import (
 type Handler struct {
 	ctx            context.Context
 	app            *gaapp.App
-	deviceHandlers map[DeviceID]*DeviceHandler
+	deviceHandlers map[DeviceID]*ButtonHandler
 }
 
 func NewHandler(ctx context.Context, app *gaapp.App) *Handler {
 	return &Handler{
 		ctx:            ctx,
 		app:            app,
-		deviceHandlers: make(map[DeviceID]*DeviceHandler),
+		deviceHandlers: make(map[DeviceID]*ButtonHandler),
 	}
 }
 
-func (h *Handler) getDeviceHandler(ctx context.Context, deviceID DeviceID) *DeviceHandler {
+func (h *Handler) getDeviceHandler(ctx context.Context, deviceID DeviceID) *ButtonHandler {
 	dh, ok := h.deviceHandlers[deviceID]
 	if !ok {
-		dh = NewDeviceHandler(ctx, h.app, deviceID)
+		dh = NewButtonHandler(ctx, h.app, deviceID)
 		h.deviceHandlers[deviceID] = dh
 	}
 	return dh

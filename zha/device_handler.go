@@ -7,14 +7,14 @@ import (
 	gaapp "saml.dev/gome-assistant/app"
 )
 
-type DeviceHandler struct {
+type ButtonHandler struct {
 	app                                           *gaapp.App
 	deviceID                                      DeviceID
 	upButton, downButton, leftButton, rightButton *Button
 }
 
-func NewDeviceHandler(ctx context.Context, app *gaapp.App, deviceID DeviceID) *DeviceHandler {
-	dh := DeviceHandler{
+func NewButtonHandler(ctx context.Context, app *gaapp.App, deviceID DeviceID) *ButtonHandler {
+	dh := ButtonHandler{
 		app:         app,
 		deviceID:    deviceID,
 		upButton:    newButton(ctx, app, deviceID, "up"),
@@ -25,7 +25,7 @@ func NewDeviceHandler(ctx context.Context, app *gaapp.App, deviceID DeviceID) *D
 	return &dh
 }
 
-func (dh *DeviceHandler) HandleEvent(ev Event) {
+func (dh *ButtonHandler) HandleEvent(ev Event) {
 	d := ev.Data
 
 	switch {
