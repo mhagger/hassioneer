@@ -99,6 +99,16 @@ light_curves:
       - elevation: 10
         brightness: 1.0
         color_temp: 4000
+  terrace:
+    type: solar_elevation
+    daytime: manual
+    interpolation:
+      - elevation: -10
+        brightness: 0.8
+        color_temp: 2202
+      - elevation: 10
+        brightness: 1.0
+        color_temp: 4000
 lights:
   - entity_id: light.cellar_hallway_ceiling_lights
     light_curve: dark_hallway
@@ -124,6 +134,7 @@ lights:
     light_curve: stairs
     auto_off: 3m
   - entity_id: light.terrace_lights
+    light_curve: terrace
   - entity_id: light.upstairs_bathroom_light_over_mirror
     light_curve: bathroom
   - entity_id: light.upstairs_hall_ceiling_light_light_2
