@@ -138,7 +138,7 @@ func (b *Button) run(ctx context.Context, events <-chan ButtonEvent) {
 // clicked handles a short button click, emitting a `shortAction` in
 // any case and possibly also treating it as the first or second click
 // of a double-click.
-func (b *Button) clicked(ctx context.Context) {
+func (b *Button) clicked(_ context.Context) {
 	// Every click triggers a `shortAction` event:
 	b.fireAction(b.shortAction)
 
