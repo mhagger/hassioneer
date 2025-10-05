@@ -76,11 +76,6 @@ func main() {
 
 	slog.Info("options read", "options", options)
 
-	wd, err := os.Getwd()
-	if err == nil {
-		slog.Info("current directory", "path", wd)
-	}
-
 	logOptions := slog.HandlerOptions{
 		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
 			if a.Key != slog.TimeKey {
