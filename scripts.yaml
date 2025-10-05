@@ -1,0 +1,66 @@
+turn_on_light:
+  alias: Turn on light
+  sequence:
+  - event: ahb_target_event
+    event_data:
+      action: light_on
+      target:
+        entity_id: '{{ light }}'
+  mode: single
+  icon: mdi:script
+  fields:
+    light:
+      name: Light(s) to turn on
+      description: Light entity to turn on
+      selector:
+        entity:
+          domain:
+          - light
+          multiple: true
+turn_off_light:
+  alias: Turn off light
+  sequence:
+  - event: ahb_target_event
+    event_data:
+      action: light_off
+      target:
+        entity_id: '{{ light }}'
+  mode: single
+  icon: mdi:script
+  fields:
+    light:
+      name: Light(s) to turn on
+      description: Light entity to turn on
+      selector:
+        entity:
+          domain:
+          - light
+          multiple: true
+turn_on_light_temporarily:
+  alias: Turn on light_temporarily
+  sequence:
+  - event: ahb_target_event
+    event_data:
+      action: light_on_temporarily
+      target:
+        entity_id: '{{ light }}'
+      duration: '{{ duration }}'
+  mode: single
+  icon: mdi:script
+  fields:
+    light:
+      name: Light(s) to turn on
+      description: Light entity to turn on
+      selector:
+        entity:
+          domain:
+          - light
+          multiple: true
+    duration:
+      name: Time to turn light(s) on
+      description: Time to turn on light
+      default:
+        minutes: 3
+      selector:
+        duration:
+          enable_day: false
