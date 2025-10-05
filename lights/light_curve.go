@@ -46,20 +46,6 @@ type SimpleLightCurve struct {
 	ColorTempCurve  Curve
 }
 
-func DefaultLightCurve(elevationer Elevationer) *SimpleLightCurve {
-	return &SimpleLightCurve{
-		elevationer: elevationer,
-		BrightnessCurve: Line{
-			XMin: -10, YMin: 0.2 * 255,
-			XMax: +10, YMax: 1.0 * 255,
-		},
-		ColorTempCurve: Line{
-			XMin: -10, YMin: KelvinToMireds(2202),
-			XMax: +10, YMax: KelvinToMireds(4000),
-		},
-	}
-}
-
 func (lc *SimpleLightCurve) GetServiceData(_ bool) ServiceData {
 	elevation := lc.elevationer.GetSolarElevation(time.Now())
 
