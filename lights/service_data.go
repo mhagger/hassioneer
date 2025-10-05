@@ -13,16 +13,6 @@ type ServiceData struct {
 	ColorTemp int `json:"color_temp,omitempty"`
 }
 
-func clamp(lo, x, hi float64) float64 {
-	if x <= lo {
-		return lo
-	}
-	if x >= hi {
-		return hi
-	}
-	return x
-}
-
 // NewServiceData returns a `ServiceData` object representing the
 // given brightness (between 0 and 1) and color temperature in Kelvin.
 func NewServiceData(brightness float64, colorTempKelvin float64) ServiceData {
@@ -57,4 +47,14 @@ func KelvinToMireds(temp float64) float64 {
 		return 464
 	}
 	return 1_000_000 / temp
+}
+
+func clamp(lo, x, hi float64) float64 {
+	if x <= lo {
+		return lo
+	}
+	if x >= hi {
+		return hi
+	}
+	return x
 }
