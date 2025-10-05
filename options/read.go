@@ -6,8 +6,12 @@ import (
 	"os"
 )
 
-type Options struct {
+type LogOptions struct {
 	LogLevel *slog.Level `json:"loglevel,omitempty"`
+}
+
+type Options struct {
+	LogOptions
 }
 
 // Read reads the add-on's top-level options, which are initialized
