@@ -51,7 +51,7 @@ func (lco LightCurveOptions) makeLightCurve(elevationer Elevationer) (LightCurve
 	// FIXME: add sanity checks.
 
 	if len(lco.InterpolationPoints) == 0 {
-		return DefaultServiceData, nil
+		return DefaultLightCurve, nil
 	}
 
 	for _, p := range lco.InterpolationPoints {
@@ -113,7 +113,7 @@ func InitializeHandler(ctx context.Context, app *gaapp.App) error {
 				"name", name,
 				"light_curve_options", lco,
 			)
-			lc = DefaultServiceData
+			lc = DefaultLightCurve
 		}
 		lightCurves[name] = lc
 	}

@@ -37,7 +37,7 @@ func (sd ServiceData) GetServiceData(_ bool) ServiceData {
 	return sd
 }
 
-var DefaultServiceData = NewServiceData(1, 4000)
+var DefaultLightCurve = NewServiceData(1, 4000)
 
 func MiredsToKelvin(mireds float64) float64 {
 	if !(mireds > 0) {

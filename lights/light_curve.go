@@ -80,7 +80,7 @@ func NewInterpolatedLightCurve(
 	elevationer Elevationer, interpolationPoints []InterpolationPoint, manual bool,
 ) LightCurve {
 	if len(interpolationPoints) == 0 {
-		return DefaultServiceData
+		return DefaultLightCurve
 	}
 
 	ilc := InterpolatedLightCurve{
