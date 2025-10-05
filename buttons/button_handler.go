@@ -1,19 +1,23 @@
-package zha
+package buttons
 
 import (
 	"context"
 	"log"
 
 	gaapp "saml.dev/gome-assistant/app"
+
+	"github.com/mhagger/hassioneer/zha"
 )
 
 type ButtonHandler struct {
 	app                                           *gaapp.App
-	deviceID                                      DeviceID
+	deviceID                                      zha.DeviceID
 	upButton, downButton, leftButton, rightButton *Button
 }
 
-func NewButtonHandler(ctx context.Context, app *gaapp.App, deviceID DeviceID) *ButtonHandler {
+func NewButtonHandler(
+	ctx context.Context, app *gaapp.App, deviceID zha.DeviceID,
+) *ButtonHandler {
 	dh := ButtonHandler{
 		app:         app,
 		deviceID:    deviceID,
@@ -25,7 +29,7 @@ func NewButtonHandler(ctx context.Context, app *gaapp.App, deviceID DeviceID) *B
 	return &dh
 }
 
-func (dh *ButtonHandler) HandleEvent(ev Event) {
+func (dh *ButtonHandler) HandleEvent(ev zha.Event) {
 	d := ev.Data
 
 	switch {

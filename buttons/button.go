@@ -1,4 +1,4 @@
-package zha
+package buttons
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/mhagger/hassioneer/zha"
 	gaapp "saml.dev/gome-assistant/app"
 )
 
@@ -26,7 +27,7 @@ type Action string
 type Button struct {
 	app *gaapp.App
 
-	deviceID DeviceID
+	deviceID zha.DeviceID
 
 	// Every short click triggers one of these events:
 	shortAction Action
@@ -74,7 +75,9 @@ type Button struct {
 	done chan struct{}
 }
 
-func newButton(ctx context.Context, app *gaapp.App, deviceID DeviceID, name string) *Button {
+func newButton(
+	ctx context.Context, app *gaapp.App, deviceID zha.DeviceID, name string,
+) *Button {
 	events := make(chan ButtonEvent)
 
 	// Create a new timer that starts out disabled.

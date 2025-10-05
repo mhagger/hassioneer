@@ -12,6 +12,7 @@ import (
 	"golang.org/x/sync/errgroup"
 	gaapp "saml.dev/gome-assistant/app"
 
+	"github.com/mhagger/hassioneer/buttons"
 	"github.com/mhagger/hassioneer/lights"
 	"github.com/mhagger/hassioneer/options"
 	"github.com/mhagger/hassioneer/zha"
@@ -151,7 +152,7 @@ func initializeButtonsHandler(ctx context.Context, app *gaapp.App) error {
 		func(ev zha.Event) zha.DeviceHandler {
 			// Just assume that all ZHA devices are buttons. This is
 			// obviously very questionable.
-			return zha.NewButtonHandler(ctx, app, ev.Data.DeviceID)
+			return buttons.NewButtonHandler(ctx, app, ev.Data.DeviceID)
 		},
 	)
 	app.RegisterEventListener(
