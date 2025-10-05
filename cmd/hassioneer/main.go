@@ -146,7 +146,14 @@ func initializeButtonsHandler(ctx context.Context, app *gaapp.App) error {
 	}
 	slog.Info("button options read", "options", buttonsOptions)
 
-	zh := zha.NewHandler(ctx, app)
+	zh := zha.NewHandler(
+		ctx, app,
+		func(ev zha.Event) zha.DeviceHandler {
+			// Just assume that all ZHA devices are buttons. This is
+			// obviously very questionable.
+			return zha.NewButtonHandler(ctx, app, ev.Data.DeviceID)
+		},
+	)
 	app.RegisterEventListener(
 		gaapp.
 			NewEventListener().
