@@ -6,8 +6,9 @@ blueprint:
     button, already rectified by hassioneer.
     Emit 'ahb_target_event' events to control a hassioneer light.
     The 'light' to be controlled can be a light group. The light(s) must
-    also be listed in hassioneer's config."
-  #source_url: https://github.com/EPMatt/awesome-ha-blueprints/blob/main/blueprints/hooks/light/light.yaml
+    also be listed in hassioneer's config.
+    This blueprint is derived from https://github.com/EPMatt/awesome-ha-blueprints/blob/main/blueprints/hooks/light/light.yaml."
+  source_url: https://github.com/mhagger/hassioneer/blob/main/blueprints/lightoneer.yaml
   domain: automation
   input:
     controller_device:

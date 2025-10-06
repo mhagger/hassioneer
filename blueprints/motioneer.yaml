@@ -2,7 +2,7 @@ blueprint:
   name: Motioneer
   description: "Configures automation for IKEA motion sensor to light(s)\n"
   author: mhagger
-  #source_url: https://github.com/mhagger/home-automation/blob/main/motioneer.yaml
+  source_url: https://github.com/mhagger/hassioneer/blob/main/blueprints/motioneer.yaml
   domain: automation
   input:
     motion_sensor:
