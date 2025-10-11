@@ -12,6 +12,7 @@ import (
 	"golang.org/x/sync/errgroup"
 	gaapp "saml.dev/gome-assistant/app"
 
+	"github.com/mhagger/hassioneer"
 	"github.com/mhagger/hassioneer/buttons"
 	"github.com/mhagger/hassioneer/lights"
 	"github.com/mhagger/hassioneer/options"
@@ -28,7 +29,7 @@ func main() {
 
 	slog.Info("options read", "options", opts)
 
-	configureSlog(opts.LogOptions)
+	hassioneer.ConfigureSlog(opts.LogOptions)
 
 	config, err := getAppConfig()
 	if err != nil {
@@ -64,29 +65,6 @@ func main() {
 	if err := eg.Wait(); err != nil {
 		slog.Error("Error returned by application", "error", err)
 	}
-}
-
-// configureSlog configures the default `slog` logger based on `opts`.
-func configureSlog(opts options.LogOptions) {
-	logOptions := slog.HandlerOptions{
-		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
-			if a.Key != slog.TimeKey {
-				return a
-			}
-			t := a.Value.Time()
-			a.Value = slog.StringValue(t.Format("2006-01-02T15:04:05.999999Z07:00"))
-			return a
-		},
-	}
-	if opts.LogLevel == nil {
-		logOptions.Level = slog.LevelDebug
-	} else {
-		logOptions.Level = opts.LogLevel
-	}
-	logHandler := slog.NewTextHandler(
-		os.Stderr, &logOptions,
-	)
-	slog.SetDefault(slog.New(logHandler))
 }
 
 // getAppConfig fills in and returns a `gaapp.NewAppConfig` based on
