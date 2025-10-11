@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -31,11 +30,11 @@ func main() {
 		slog.Error("error reading options", "err", err)
 	}
 
-	slog.Info("options read", "options", opts)
+	slog.Debug("options read", "options", opts)
 
 	hassioneer.ConfigureSlog(opts.LogOptions)
 
-	config, err := getAppConfig()
+	config, err := hassioneer.GetAppConfig()
 	if err != nil {
 		slog.Error("error determining app configuration", "err", err)
 		os.Exit(1)
@@ -69,59 +68,4 @@ func main() {
 	if err := eg.Wait(); err != nil {
 		slog.Error("Error returned by application", "error", err)
 	}
-}
-
-// getAppConfig fills in and returns a `gaapp.NewAppConfig` based on
-// information in the environment.
-func getAppConfig() (gaapp.NewAppConfig, error) {
-	config := gaapp.NewAppConfig{
-		HomeZoneEntityID: "zone.home",
-	}
-
-	haHost := ""
-	if v, ok := os.LookupEnv("HOMEASSISTANT_HOST"); ok {
-		haHost = v
-	}
-
-	haPort := ""
-	if v, ok := os.LookupEnv("HOMEASSISTANT_PORT"); ok {
-		haPort = v
-	}
-
-	prefix := "/api"
-
-	// Deduce the environment based on whether `SUPERVISOR_TOKEN` is
-	// set in the environment:
-	if v, ok := os.LookupEnv("SUPERVISOR_TOKEN"); ok {
-		// When `SUPERVISOR_TOKEN` is set, we're probably running from
-		// within a supervised container. In that case, there is a
-		// proxy running at the following URIs:
-		if haHost == "" {
-			haHost = "supervisor"
-		}
-		prefix = "/core/api"
-		config.HAAuthToken = v
-	} else if v, ok := os.LookupEnv("HOMEASSISTANT_AUTH_TOKEN"); ok {
-		if haHost == "" {
-			haHost = "homeassistant.local"
-		}
-		if haPort == "" {
-			haPort = "8123"
-		}
-		config.HAAuthToken = v
-	} else {
-		return gaapp.NewAppConfig{}, fmt.Errorf(
-			"neither SUPERVISOR_TOKEN nor HOMEASSISTANT_AUTH_TOKEN is set",
-		)
-	}
-
-	if haPort != "" {
-		config.RESTBaseURI = fmt.Sprintf("http://%s:%s%s", haHost, haPort, prefix)
-		config.WebsocketURI = fmt.Sprintf("ws://%s:%s%s/websocket", haHost, haPort, prefix)
-	} else {
-		config.RESTBaseURI = fmt.Sprintf("http://%s%s", haHost, prefix)
-		config.WebsocketURI = fmt.Sprintf("ws://%s%s/websocket", haHost, prefix)
-	}
-
-	return config, nil
 }
