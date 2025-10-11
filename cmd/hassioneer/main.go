@@ -18,12 +18,16 @@ import (
 	"github.com/mhagger/hassioneer/options"
 )
 
+type Options struct {
+	hassioneer.LogOptions
+}
+
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	opts, err := options.Read()
-	if err != nil {
+	var opts Options
+	if err := options.Read(&opts); err != nil {
 		slog.Error("error reading options", "err", err)
 	}
 

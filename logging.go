@@ -4,12 +4,14 @@ import (
 	"os"
 
 	"log/slog"
-
-	"github.com/mhagger/hassioneer/options"
 )
 
+type LogOptions struct {
+	LogLevel *slog.Level `json:"loglevel,omitempty"`
+}
+
 // ConfigureSlog configures the default `slog` logger based on `opts`.
-func ConfigureSlog(opts options.LogOptions) {
+func ConfigureSlog(opts LogOptions) {
 	logOptions := slog.HandlerOptions{
 		ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
 			if a.Key != slog.TimeKey {
