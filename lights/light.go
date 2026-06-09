@@ -462,7 +462,7 @@ func (ls lightStateOn) Run(
 					newColor = l.entity.Attributes.MaxColorTempKelvin
 				}
 				_, err := l.app.Service.Light.TurnOn(
-					l.target, ServiceData{ColorTemp: int(KelvinToMireds(float64(newColor)))},
+					l.target, ServiceData{ColorTempKelvin: int(float64(newColor))},
 				)
 				if err != nil {
 					slog.Error(
@@ -649,7 +649,7 @@ func (ls lightStateTemporarilyOn) Run(
 					newColor = l.entity.Attributes.MaxColorTempKelvin
 				}
 				_, err := l.app.Service.Light.TurnOn(
-					l.target, ServiceData{ColorTemp: int(KelvinToMireds(float64(newColor)))},
+					l.target, ServiceData{ColorTempKelvin: int(float64(newColor))},
 				)
 				if err != nil {
 					slog.Error(

@@ -50,15 +50,15 @@ func (lc *SimpleLightCurve) GetServiceData(_ bool) ServiceData {
 	elevation := lc.elevationer.GetSolarElevation(time.Now())
 
 	serviceData := ServiceData{
-		Brightness: int(lc.BrightnessCurve.Evaluate(elevation)),
-		ColorTemp:  int(lc.ColorTempCurve.Evaluate(elevation)),
+		Brightness:      int(lc.BrightnessCurve.Evaluate(elevation)),
+		ColorTempKelvin: int(lc.ColorTempCurve.Evaluate(elevation)),
 	}
 
 	slog.Debug(
 		"current elevation",
 		"elevation", elevation,
 		"service_data", serviceData,
-		"kelvin", MiredsToKelvin(float64(serviceData.ColorTemp)),
+		"kelvin", float64(serviceData.ColorTempKelvin),
 	)
 
 	return serviceData
@@ -108,7 +108,7 @@ func (ilc InterpolatedLightCurve) GetServiceData(force bool) ServiceData {
 			"daytime", "auto",
 			"elevation", elevation,
 			"service_data", sd,
-			"kelvin", MiredsToKelvin(float64(sd.ColorTemp)),
+			"kelvin", float64(sd.ColorTempKelvin),
 		)
 
 		return sd
@@ -135,7 +135,7 @@ func (ilc InterpolatedLightCurve) GetServiceData(force bool) ServiceData {
 			"daytime", "auto",
 			"elevation", elevation,
 			"service_data", sd,
-			"kelvin", MiredsToKelvin(float64(sd.ColorTemp)),
+			"kelvin", float64(sd.ColorTempKelvin),
 		)
 
 		return sd
@@ -149,13 +149,13 @@ func (ilc InterpolatedLightCurve) GetServiceData(force bool) ServiceData {
 				XMax: p1.Elevation, YMax: float64(p1.ServiceData.Brightness),
 			}
 			colorTempCurve := Line{
-				XMin: p0.Elevation, YMin: float64(p0.ServiceData.ColorTemp),
-				XMax: p1.Elevation, YMax: float64(p1.ServiceData.ColorTemp),
+				XMin: p0.Elevation, YMin: float64(p0.ServiceData.ColorTempKelvin),
+				XMax: p1.Elevation, YMax: float64(p1.ServiceData.ColorTempKelvin),
 			}
 
 			sd := ServiceData{
-				Brightness: int(math.Round(brightnessCurve.Evaluate(elevation))),
-				ColorTemp:  int(math.Round(colorTempCurve.Evaluate(elevation))),
+				Brightness:      int(math.Round(brightnessCurve.Evaluate(elevation))),
+				ColorTempKelvin: int(math.Round(colorTempCurve.Evaluate(elevation))),
 			}
 
 			slog.Debug(
@@ -164,7 +164,7 @@ func (ilc InterpolatedLightCurve) GetServiceData(force bool) ServiceData {
 				"elevation", elevation,
 				"index", i,
 				"service_data", sd,
-				"kelvin", MiredsToKelvin(float64(sd.ColorTemp)),
+				"kelvin", float64(sd.ColorTempKelvin),
 			)
 
 			return sd

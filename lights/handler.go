@@ -27,10 +27,10 @@ type LightsOptions struct {
 // >   interpolation:
 // >   - elevation: -10
 // >     brightness: 0.2
-// >     color_temp: 2202
+// >     color_temp_kelvin: 2202
 // >   - elevation: 20
 // >     brightness: 1
-// >     color_temp: 4000
+// >     color_temp_kelvin: 4000
 type LightCurveOptions struct {
 	// Type can only be "solar_elevation".
 	Type string `yaml:"type"`
@@ -71,17 +71,17 @@ func (lco LightCurveOptions) makeLightCurve(elevationer Elevationer) (LightCurve
 //
 // > - elevation: -10
 // >   brightness: 0.2
-// >   color_temp: 2202
+// >   color_temp_kelvin: 2202
 type InterpolationPointOption struct {
-	Elevation  float64 `yaml:"elevation"`
-	Brightness float64 `yaml:"brightness"`
-	ColorTemp  float64 `yaml:"color_temp"`
+	Elevation       float64 `yaml:"elevation"`
+	Brightness      float64 `yaml:"brightness"`
+	ColorTempKelvin float64 `yaml:"color_temp_kelvin"`
 }
 
 // ServiceData returns the `ServiceData` value corresponding to
 // `ipo`'s brightness and color temperature.
 func (ipo InterpolationPointOption) ServiceData() ServiceData {
-	return NewServiceData(ipo.Brightness, ipo.ColorTemp)
+	return NewServiceData(ipo.Brightness, ipo.ColorTempKelvin)
 }
 
 type LightOptions struct {

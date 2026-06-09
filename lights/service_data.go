@@ -8,9 +8,8 @@ import "math"
 type ServiceData struct {
 	Brightness int `json:"brightness,omitempty"`
 
-	// ColorTemp is the color temperature in mireds
-	// (micro-reciprocal-degrees-Kelvin).
-	ColorTemp int `json:"color_temp,omitempty"`
+	// ColorTempKelvin is the color temperature in Kelvin.
+	ColorTempKelvin int `json:"color_temp_kelvin,omitempty"`
 }
 
 // NewServiceData returns a `ServiceData` object representing the
@@ -22,8 +21,8 @@ func NewServiceData(brightness float64, colorTempKelvin float64) ServiceData {
 	brightness = clamp(0, brightness, 1)
 	colorTempKelvin = clamp(2202, colorTempKelvin, 4000)
 	return ServiceData{
-		Brightness: int(math.Round(255 * brightness)),
-		ColorTemp:  int(math.Round(KelvinToMireds(colorTempKelvin))),
+		Brightness:      int(math.Round(255 * brightness)),
+		ColorTempKelvin: int(math.Round(colorTempKelvin)),
 	}
 }
 
