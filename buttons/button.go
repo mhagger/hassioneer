@@ -80,8 +80,6 @@ type Button struct {
 	//     noticed it yet — `doubleClickTimer` is stopped and .
 	//     `doubleClickTimer.C` contains an entry.
 	doubleClickTimer *time.Timer
-
-	done chan struct{}
 }
 
 // newButton creates a new button object for a button with the
@@ -90,7 +88,7 @@ type Button struct {
 func newButton(
 	ctx context.Context, app *gaapp.App, deviceID zha.DeviceID, name string,
 ) *Button {
-	events := make(chan ButtonEvent)
+	events := make(chan ButtonEvent, 5)
 
 	// Create a new timer that starts out disabled.
 	timer := time.NewTimer(1 * time.Hour)
@@ -114,7 +112,6 @@ func newButton(
 
 		events:           events,
 		doubleClickTimer: timer,
-		done:             make(chan struct{}),
 	}
 	go b.run(ctx, events)
 	return &b
@@ -125,8 +122,6 @@ func newButton(
 // emitting `ahb_controller_event`s as appropriate. It returns when
 // `ctx` is canceled, at which point it closes `b.done`.
 func (b *Button) run(ctx context.Context, events <-chan ButtonEvent) {
-	defer close(b.done)
-
 	for {
 		// This top-level select is only executed when the button is
 		// (or at least believed to be) unpressed.
@@ -253,28 +248,34 @@ func (b *Button) fireAction(action Action) {
 }
 
 func (b *Button) Short() {
-	select {
-	case b.events <- ButtonEvent{
+	ev := ButtonEvent{
 		input: ClickInput,
-	}:
-	case <-b.done:
+	}
+
+	select {
+	case b.events <- ev:
+	default:
 	}
 }
 
 func (b *Button) Long() {
-	select {
-	case b.events <- ButtonEvent{
+	ev := ButtonEvent{
 		input: PressInput,
-	}:
-	case <-b.done:
+	}
+
+	select {
+	case b.events <- ev:
+	default:
 	}
 }
 
 func (b *Button) Release() {
-	select {
-	case b.events <- ButtonEvent{
+	ev := ButtonEvent{
 		input: ReleaseInput,
-	}:
-	case <-b.done:
+	}
+
+	select {
+	case b.events <- ev:
+	default:
 	}
 }
