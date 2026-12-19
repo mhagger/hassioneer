@@ -166,6 +166,7 @@ func (l *Light) userAdjustment(oldState, newState Entity) bool {
 		)
 		return false
 	}
+
 	if newState.Attributes.Brightness != oldState.Attributes.Brightness {
 		slog.Debug(
 			"user state_changed event (brightness)",
@@ -176,6 +177,7 @@ func (l *Light) userAdjustment(oldState, newState Entity) bool {
 		)
 		return true
 	}
+
 	if newState.Attributes.ColorTempKelvin != oldState.Attributes.ColorTempKelvin {
 		slog.Debug(
 			"user state_changed event (color)",
@@ -186,6 +188,7 @@ func (l *Light) userAdjustment(oldState, newState Entity) bool {
 		)
 		return true
 	}
+
 	slog.Debug(
 		"uninteresting state_changed event (ignored)",
 		"light", l.target,
@@ -461,9 +464,7 @@ func (ls lightStateOn) Run(
 				} else if newBrightness > 255 {
 					newBrightness = 255
 				}
-				_, err := l.app.Service.Light.TurnOn(
-					l.target, ServiceData{Brightness: newBrightness},
-				)
+				_, err := l.turnOn(ServiceData{Brightness: newBrightness})
 				if err != nil {
 					slog.Error(
 						"adjusting light brightness based on brightness up/down",
@@ -483,9 +484,7 @@ func (ls lightStateOn) Run(
 				} else if newColor > l.entity.Attributes.MaxColorTempKelvin {
 					newColor = l.entity.Attributes.MaxColorTempKelvin
 				}
-				_, err := l.app.Service.Light.TurnOn(
-					l.target, ServiceData{ColorTempKelvin: int(float64(newColor))},
-				)
+				_, err := l.turnOn(ServiceData{ColorTempKelvin: int(float64(newColor))})
 				if err != nil {
 					slog.Error(
 						"adjusting light color based on color up/down",
@@ -647,9 +646,7 @@ func (ls lightStateTemporarilyOn) Run(
 				} else if newBrightness > 255 {
 					newBrightness = 255
 				}
-				_, err := l.app.Service.Light.TurnOn(
-					l.target, ServiceData{Brightness: newBrightness},
-				)
+				_, err := l.turnOn(ServiceData{Brightness: newBrightness})
 				if err != nil {
 					slog.Error(
 						"adjusting light brightness based on brightness up/down",
@@ -670,9 +667,7 @@ func (ls lightStateTemporarilyOn) Run(
 				} else if newColor > l.entity.Attributes.MaxColorTempKelvin {
 					newColor = l.entity.Attributes.MaxColorTempKelvin
 				}
-				_, err := l.app.Service.Light.TurnOn(
-					l.target, ServiceData{ColorTempKelvin: int(float64(newColor))},
-				)
+				_, err := l.turnOn(ServiceData{ColorTempKelvin: int(float64(newColor))})
 				if err != nil {
 					slog.Error(
 						"adjusting light color based on color up/down",
@@ -856,9 +851,7 @@ func (ls lightStateFadingOff) Run(
 				} else if newBrightness > 255 {
 					newBrightness = 255
 				}
-				_, err := l.app.Service.Light.TurnOn(
-					l.target, ServiceData{Brightness: newBrightness},
-				)
+				_, err := l.turnOn(ServiceData{Brightness: newBrightness})
 				if err != nil {
 					slog.Error(
 						"adjusting light brightness based on brightness up/down",
@@ -878,9 +871,7 @@ func (ls lightStateFadingOff) Run(
 				} else if newColor > l.entity.Attributes.MaxColorTempKelvin {
 					newColor = l.entity.Attributes.MaxColorTempKelvin
 				}
-				_, err := l.app.Service.Light.TurnOn(
-					l.target, ServiceData{ColorTempKelvin: int(float64(newColor))},
-				)
+				_, err := l.turnOn(ServiceData{ColorTempKelvin: int(float64(newColor))})
 				if err != nil {
 					slog.Error(
 						"adjusting light color based on color up/down",
@@ -952,9 +943,8 @@ func (ls lightStateFadingOff) Run(
 				}
 				return lightStateOff{}, nil
 			}
-			_, err := l.app.Service.Light.TurnOn(
-				l.target, ServiceData{Brightness: newBrightness},
-			)
+
+			_, err := l.turnOn(ServiceData{Brightness: newBrightness})
 			if err != nil {
 				slog.Error(
 					"adjusting light brightness for fading off",
