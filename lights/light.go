@@ -368,9 +368,7 @@ func (ls lightStateOn) Run(
 	var tick <-chan time.Time
 	if ls.adjusting {
 		// Adjust the brightness every minute:
-		ticker := time.NewTicker(1 * time.Minute)
-		defer ticker.Stop()
-		tick = ticker.C
+		tick = time.Tick(1 * time.Minute)
 	}
 	for {
 		select {
@@ -552,9 +550,7 @@ func (ls lightStateTemporarilyOn) Run(
 	var tick <-chan time.Time
 	if ls.adjusting {
 		// Adjust the brightness every minute:
-		ticker := time.NewTicker(1 * time.Minute)
-		defer ticker.Stop()
-		tick = ticker.C
+		tick = time.Tick(1 * time.Minute)
 	}
 
 	for {
