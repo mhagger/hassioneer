@@ -70,6 +70,10 @@ type LightOffEventData struct {
 	EventData
 }
 
+type LightFadeOffEventData struct {
+	SlewDuration Duration `json:"slew_duration"`
+}
+
 type LightBrightnessChangeData struct {
 	Step float64 `json:"step"`
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"sync"
 	"time"
 
@@ -17,6 +18,16 @@ import (
 const (
 	ReactToChangeEvents     = true
 	MinBrightness       int = 3
+
+	// ShortestTickDuration is the shortest time between events that
+	// we will generate for any single thing, to avoid flooding the
+	// network with commands.
+	ShortestTickDuration = 100 * time.Millisecond
+
+	// FadeOffSlewDuration is the time that it would take to fade the
+	// light from full brightness to off when turning off
+	// automatically after "temporarily on" mode.
+	FadeOffSlewDuration = 10 * time.Second
 )
 
 type LightEvent fmt.Stringer
@@ -269,6 +280,28 @@ func (ls lightStateOff) Run(
 					expiration: time.Now().Add(ev.duration),
 					adjusting:  true,
 				}, nil
+			case lightOffEvent:
+				// The light should already be off. This should be a
+				// NOOP, but turn it off again anyway in case it's out
+				// of sync:
+				_, err := l.turnOff()
+				if err != nil {
+					slog.Error(
+						"turning light off based on event",
+						"error", err,
+					)
+				}
+			case lightFadeOffEvent:
+				// The light should already be off. This should be a
+				// NOOP, but turn it off again anyway in case it's out
+				// of sync:
+				_, err := l.turnOff()
+				if err != nil {
+					slog.Error(
+						"turning light off based on event",
+						"error", err,
+					)
+				}
 			case lightBrightnessStepEvent:
 				if ev.step <= 0 {
 					continue
@@ -287,17 +320,6 @@ func (ls lightStateOff) Run(
 				return l.defaultOnState(false), nil
 			case lightColorStepEvent:
 				// Do nothing.
-			case lightOffEvent:
-				// The light should already be off. This should be a
-				// NOOP, but turn it off again anyway in case it's out
-				// of sync:
-				_, err := l.turnOff()
-				if err != nil {
-					slog.Error(
-						"turning light off based on event",
-						"error", err,
-					)
-				}
 			case lightStateChangedEvent:
 				oldEntity := l.entity
 				var err error
@@ -412,6 +434,8 @@ func (ls lightStateOn) Run(
 					)
 				}
 				return lightStateOff{}, nil
+			case lightFadeOffEvent:
+				return newLightStateFadingOff(ev.slewDuration), nil
 			case lightBrightnessStepEvent:
 				if l.entity.Attributes.Brightness == nil {
 					// Unexpected. Do nothing.
@@ -596,6 +620,8 @@ func (ls lightStateTemporarilyOn) Run(
 					continue
 				}
 				return lightStateOff{}, nil
+			case lightFadeOffEvent:
+				return newLightStateFadingOff(ev.slewDuration), nil
 			case lightBrightnessStepEvent:
 				if l.entity.Attributes.Brightness == nil {
 					// Unexpected. Do nothing.
@@ -699,14 +725,7 @@ func (ls lightStateTemporarilyOn) Run(
 			default:
 			}
 		case <-timer.C:
-			_, err := l.turnOff()
-			if err != nil {
-				slog.Error(
-					"turning light off after temporary on",
-					"error", err,
-				)
-			}
-			return lightStateOff{}, nil
+			return newLightStateFadingOff(FadeOffSlewDuration), nil
 		case <-tick:
 			sd := l.lightCurve.GetServiceData(false)
 			if !sd.On() {
@@ -729,6 +748,220 @@ func (ls lightStateTemporarilyOn) Run(
 					"error", err,
 				)
 			}
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+}
+
+type lightStateFadingOff struct {
+	step int
+	tick <-chan time.Time
+}
+
+func newLightStateFadingOff(slewDuration time.Duration) lightStateFadingOff {
+	slewDuration = max(slewDuration, ShortestTickDuration)
+	tickDuration := slewDuration / 255
+	step := 1
+	if tickDuration < 10*time.Millisecond {
+		// Use fewer ticks but a bigger step each tick:
+		step = int(math.Ceil(ShortestTickDuration.Seconds() / tickDuration.Seconds()))
+		tickDuration *= time.Duration(step)
+	}
+	return lightStateFadingOff{
+		step: -step,
+		tick: time.Tick(tickDuration),
+	}
+}
+
+func (lightStateFadingOff) String() string { return "On (fading off)" }
+
+func (ls lightStateFadingOff) Run(
+	ctx context.Context, l *Light, events <-chan LightEvent,
+) (lightState, error) {
+	for {
+		select {
+		case ev := <-events:
+			slog.Debug(
+				"processing event",
+				"light", l.target,
+				"state", ls,
+				"event", ev,
+			)
+
+			switch ev := ev.(type) {
+			case lightOnEvent:
+				sd := l.lightCurve.GetServiceData(true)
+				_, err := l.turnOn(sd)
+				if err != nil {
+					slog.Error(
+						"failed to turn on light following event",
+						"error", err,
+					)
+					continue
+				}
+				return l.defaultOnState(true), nil
+			case lightOnTemporarilyEvent:
+				sd := l.lightCurve.GetServiceData(false)
+				if !sd.On() {
+					continue
+				}
+				_, err := l.turnOn(sd)
+				if err != nil {
+					slog.Error(
+						"failed to turn on light temporarily",
+						"error", err,
+					)
+					continue
+				}
+				return lightStateTemporarilyOn{
+					expiration: time.Now().Add(ev.duration),
+					adjusting:  true,
+				}, nil
+			case lightOffEvent:
+				_, err := l.turnOff()
+				if err != nil {
+					slog.Error(
+						"turning light off based on event",
+						"error", err,
+					)
+				}
+				return lightStateOff{}, nil
+			case lightFadeOffEvent:
+				// That's what we're already doing, but maybe the user
+				// is requesting a different slew duration:
+				return newLightStateFadingOff(ev.slewDuration), nil
+			case lightBrightnessStepEvent:
+				if l.entity.Attributes.Brightness == nil {
+					// Unexpected. Do nothing.
+					continue
+				}
+				oldBrightness := *l.entity.Attributes.Brightness
+				newBrightness := oldBrightness + int(ev.step)
+				if newBrightness < MinBrightness {
+					if l.dimToOff {
+						// Turn off light.
+						_, err := l.turnOff()
+						if err != nil {
+							slog.Error(
+								"turning light off based on brightness changed",
+								"error", err,
+							)
+							continue
+						}
+						return lightStateOff{}, nil
+					} else {
+						newBrightness = MinBrightness
+					}
+				} else if newBrightness > 255 {
+					newBrightness = 255
+				}
+				_, err := l.app.Service.Light.TurnOn(
+					l.target, ServiceData{Brightness: newBrightness},
+				)
+				if err != nil {
+					slog.Error(
+						"adjusting light brightness based on brightness up/down",
+						"error", err,
+					)
+				}
+				return l.defaultOnState(false), nil
+			case lightColorStepEvent:
+				if l.entity.Attributes.ColorTempKelvin == nil {
+					// Unexpected. Do nothing.
+					continue
+				}
+				oldColor := *l.entity.Attributes.ColorTempKelvin
+				newColor := oldColor + int(ev.step)
+				if newColor < l.entity.Attributes.MinColorTempKelvin {
+					newColor = l.entity.Attributes.MinColorTempKelvin
+				} else if newColor > l.entity.Attributes.MaxColorTempKelvin {
+					newColor = l.entity.Attributes.MaxColorTempKelvin
+				}
+				_, err := l.app.Service.Light.TurnOn(
+					l.target, ServiceData{ColorTempKelvin: int(float64(newColor))},
+				)
+				if err != nil {
+					slog.Error(
+						"adjusting light color based on color up/down",
+						"error", err,
+					)
+					continue
+				}
+				return l.defaultOnState(false), nil
+			case lightStateChangedEvent:
+				oldEntity := l.entity
+				var err error
+				l.entity, err = websocket.ApplyChange(ev.msg, l.target.EntityID, l.entity)
+				if err != nil {
+					slog.Error(
+						"updating light entity based on state changed message",
+						"event", ev.msg,
+						"error", err,
+					)
+					break
+				}
+
+				slog.Debug("received state changed event",
+					"state", ls,
+					"light", l.target,
+					"old-entity", oldEntity,
+					"new-entity", l.entity,
+					"reacting", ReactToChangeEvents,
+				)
+
+				if !ReactToChangeEvents {
+					break
+				}
+
+				switch {
+				case oldEntity.State.On() && !l.entity.State.On():
+					// Light turned off via some other mechanism.
+					// Transition to "off" mode.
+					return lightStateOff{}, nil
+				case l.userAdjustment(oldEntity, l.entity):
+					// The user has adjusted the light "manually".
+					// Keep the brightness and/or color temperature
+					// that they set (i.e., stop adjusting those
+					// ourselves):
+					return l.defaultOnState(false), nil
+				}
+			case lightReportStatusEvent:
+				slog.Info("light status",
+					"light", l.target,
+					"state", ls,
+				)
+			default:
+			}
+		case <-ls.tick:
+			if l.entity.Attributes.Brightness == nil {
+				// Unexpected. Transition to state "off":
+				return lightStateOff{}, nil
+			}
+			oldBrightness := *l.entity.Attributes.Brightness
+			newBrightness := oldBrightness + ls.step
+			if newBrightness < MinBrightness {
+				// Turn off light.
+				_, err := l.turnOff()
+				if err != nil {
+					slog.Error(
+						"turning light off based on fading off",
+						"error", err,
+					)
+					continue
+				}
+				return lightStateOff{}, nil
+			}
+			_, err := l.app.Service.Light.TurnOn(
+				l.target, ServiceData{Brightness: newBrightness},
+			)
+			if err != nil {
+				slog.Error(
+					"adjusting light brightness for fading off",
+					"error", err,
+				)
+			}
+			continue
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
@@ -788,6 +1021,18 @@ func (_ lightOffEvent) String() string {
 
 func (l *Light) TurnOff() {
 	l.injectEvent(lightOffEvent{})
+}
+
+type lightFadeOffEvent struct {
+	slewDuration time.Duration
+}
+
+func (ev lightFadeOffEvent) String() string {
+	return fmt.Sprintf("lightFadeOff=%s)", ev.slewDuration)
+}
+
+func (l *Light) FadeOff(slewDuration time.Duration) {
+	l.injectEvent(lightFadeOffEvent{slewDuration: slewDuration})
 }
 
 type lightBrightnessStepEvent struct {

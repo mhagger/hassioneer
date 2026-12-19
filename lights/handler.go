@@ -327,6 +327,17 @@ func (h *Handler) Handle(ev websocket.Event) {
 				)
 			}
 			l.TurnOnTemporarily(data.Duration.ToDuration())
+		case "light_fade_off":
+			var data LightFadeOffEventData
+			if err := json.Unmarshal(ev.RawData, &data); err != nil {
+				slog.Info(
+					"error unmarshalling event data",
+					"action", ed.Action,
+					"event_data", string(ev.RawData),
+					"error", err,
+				)
+			}
+			l.FadeOff(data.SlewDuration.ToDuration())
 		case "light_off":
 			l.TurnOff()
 		case "light_brightness_up":
