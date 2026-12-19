@@ -16,8 +16,13 @@ import (
 )
 
 const (
-	ReactToChangeEvents     = true
-	MinBrightness       int = 3
+	ReactToChangeEvents = true
+
+	MinBrightness int = 3
+
+	// AutoOffByFading indicates whether a light that is temporarily
+	// on should fade off slowly when it is automatically turned off.
+	TurnOffByFading = true
 
 	// ShortestTickDuration is the shortest time between events that
 	// we will generate for any single thing, to avoid flooding the
@@ -26,8 +31,10 @@ const (
 
 	// FadeOffSlewDuration is the time that it would take to fade the
 	// light from full brightness to off when turning off
-	// automatically after "temporarily on" mode.
-	FadeOffSlewDuration = 10 * time.Second
+	// automatically after "temporarily on" mode. (If the light starts
+	// off at less than full brightness, fading it off will happen
+	// in less time.)
+	FadeOffSlewDuration = 15 * time.Second
 )
 
 type LightEvent fmt.Stringer
@@ -720,7 +727,18 @@ func (ls lightStateTemporarilyOn) Run(
 			default:
 			}
 		case <-timer.C:
-			return newLightStateFadingOff(FadeOffSlewDuration), nil
+			if TurnOffByFading {
+				return newLightStateFadingOff(FadeOffSlewDuration), nil
+			} else {
+				_, err := l.turnOff()
+				if err != nil {
+					slog.Error(
+						"turning light off based on event",
+						"error", err,
+					)
+				}
+				return lightStateOff{}, nil
+			}
 		case <-tick:
 			sd := l.lightCurve.GetServiceData(false)
 			if !sd.On() {
@@ -754,16 +772,17 @@ type lightStateFadingOff struct {
 	tick <-chan time.Time
 }
 
-func newLightStateFadingOff(slewDuration time.Duration) lightStateFadingOff {
+func newLightStateFadingOff(slewDuration time.Duration) *lightStateFadingOff {
 	slewDuration = max(slewDuration, ShortestTickDuration)
 	tickDuration := slewDuration / 255
 	step := 1
-	if tickDuration < 10*time.Millisecond {
+	if tickDuration < ShortestTickDuration {
 		// Use fewer ticks but a bigger step each tick:
 		step = int(math.Ceil(ShortestTickDuration.Seconds() / tickDuration.Seconds()))
 		tickDuration *= time.Duration(step)
 	}
-	return lightStateFadingOff{
+
+	return &lightStateFadingOff{
 		step: -step,
 		tick: time.Tick(tickDuration),
 	}
