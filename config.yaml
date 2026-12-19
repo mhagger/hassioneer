@@ -15,4 +15,4 @@ schema:
 options:
   loglevel: WARN
 map:
-  - addon_config
+  - app_config
