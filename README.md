@@ -106,7 +106,7 @@ I build and install `hassioneer` locally, as follows. The commands are run in th
 
 3.  Install the scripts from `scripts.yaml`. It's probably easiest to paste them into the Home Assistant UI, as scripts seem all to be stored in a single YAML file on the appliance.
 
-4.  Copy `hassioneer`'s on configuration to the `addon_configs/local_hassioneer` directory. Note that this project includes example config files, but you will have to write your own. Assuming that you leave the config files under `config`, you can copy them as follows:
+4.  Copy `hassioneer`'s own configuration to the `addon_configs/local_hassioneer` directory. Note that this project includes example config files, but you will have to write your own. Assuming that you leave the config files under `config`, you can copy them as follows:
 
         rsync -avz --delete config/ hacontainer:addon_configs/local_hassioneer/
 
