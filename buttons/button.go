@@ -24,6 +24,15 @@ type ButtonEvent struct {
 
 type Action string
 
+// Button represents a single sub-button of a device (e.g., the "up"
+// button). It is told about interactions with the button via its
+// `Short()`, `Long()`, and `Release()` methods. It emits
+// `ahb_controller_event`s corresponding to those events, labeled by
+// the device ID of the device in question. It also infers more
+// complicated actions like double-clicks and long-clicks from
+// sequences of events, emitting other events for these. The list of
+// events that it can emit are the values of the `Action` fields, set
+// in the constructor.
 type Button struct {
 	app *gaapp.App
 
@@ -75,6 +84,9 @@ type Button struct {
 	done chan struct{}
 }
 
+// newButton creates a new button object for a button with the
+// specified `deviceID` and `name`, where `name` describes which
+// sub-button is represented (like "up", "left", etc).
 func newButton(
 	ctx context.Context, app *gaapp.App, deviceID zha.DeviceID, name string,
 ) *Button {
@@ -108,6 +120,10 @@ func newButton(
 	return &b
 }
 
+// run is started in a goroutine by the constructor. It receives
+// events via `events` and keeps track of the button state machine,
+// emitting `ahb_controller_event`s as appropriate. It returns when
+// `ctx` is canceled, at which point it closes `b.done`.
 func (b *Button) run(ctx context.Context, events <-chan ButtonEvent) {
 	defer close(b.done)
 

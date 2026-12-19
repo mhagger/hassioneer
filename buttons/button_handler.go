@@ -9,6 +9,17 @@ import (
 	"github.com/mhagger/hassioneer/zha"
 )
 
+// ButtonHandler handles events for an entire ZHA-based button device,
+// including all of its sub-buttons (if any) like "up", "left", etc.
+// It is instantiated for a device, then its handler is called for any
+// ZHA events for that device.
+//
+// Its main job is to interpret raw `zha.Event`s as button
+// interactions, including determining which sub-button was interacted
+// with, and call the corresponding methods on the sub-button.
+//
+// The button decoding works for several Ikea Zigbee devices, but
+// probably not others.
 type ButtonHandler struct {
 	app                                           *gaapp.App
 	deviceID                                      zha.DeviceID

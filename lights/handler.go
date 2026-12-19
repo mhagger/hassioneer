@@ -231,6 +231,7 @@ func (h *Handler) getAllLights() []*Light {
 	return lights
 }
 
+// AddLight adds a light, or a group of lights, to the handler.
 func (h *Handler) AddLight(
 	target ga.Target, autoOff time.Duration, dimToOff bool, lc LightCurve,
 ) error {
