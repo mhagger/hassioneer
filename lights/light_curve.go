@@ -16,31 +16,6 @@ type LightCurve interface {
 	GetServiceData(force bool) ServiceData
 }
 
-type SimpleLightCurve struct {
-	elevationer Elevationer
-
-	BrightnessCurve Curve
-	ColorTempCurve  Curve
-}
-
-func (lc *SimpleLightCurve) GetServiceData(_ bool) ServiceData {
-	elevation := lc.elevationer.GetSolarElevation(time.Now())
-
-	serviceData := ServiceData{
-		Brightness:      int(lc.BrightnessCurve.Evaluate(elevation)),
-		ColorTempKelvin: int(lc.ColorTempCurve.Evaluate(elevation)),
-	}
-
-	slog.Debug(
-		"current elevation",
-		"elevation", elevation,
-		"service_data", serviceData,
-		"kelvin", float64(serviceData.ColorTempKelvin),
-	)
-
-	return serviceData
-}
-
 type InterpolatedLightCurve struct {
 	elevationer Elevationer
 
