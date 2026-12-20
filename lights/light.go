@@ -445,7 +445,7 @@ func (ls lightStateOn) Run(
 				}
 				return lightStateOff{}, nil
 			case lightFadeOffEvent:
-				return newLightStateFadingOff(ev.slewDuration), nil
+				return l.enterFadingOffState(ev.slewDuration)
 			case lightBrightnessStepEvent:
 				if l.entity.Attributes.Brightness == nil {
 					// Unexpected. Do nothing.
@@ -627,7 +627,7 @@ func (ls lightStateTemporarilyOn) Run(
 				}
 				return lightStateOff{}, nil
 			case lightFadeOffEvent:
-				return newLightStateFadingOff(ev.slewDuration), nil
+				return l.enterFadingOffState(ev.slewDuration)
 			case lightBrightnessStepEvent:
 				if l.entity.Attributes.Brightness == nil {
 					// Unexpected. Do nothing.
@@ -728,7 +728,7 @@ func (ls lightStateTemporarilyOn) Run(
 			}
 		case <-timer.C:
 			if TurnOffByFading {
-				return newLightStateFadingOff(FadeOffSlewDuration), nil
+				return l.enterFadingOffState(FadeOffSlewDuration)
 			} else {
 				_, err := l.turnOff()
 				if err != nil {
@@ -768,24 +768,68 @@ func (ls lightStateTemporarilyOn) Run(
 }
 
 type lightStateFadingOff struct {
-	step int
-	tick <-chan time.Time
+	startTime time.Time
+	fadeCurve Curve
+	tick      <-chan time.Time
 }
 
-func newLightStateFadingOff(slewDuration time.Duration) *lightStateFadingOff {
+func (l *Light) enterFadingOffState(slewDuration time.Duration) (lightState, error) {
 	slewDuration = max(slewDuration, ShortestTickDuration)
-	tickDuration := slewDuration / 255
-	step := 1
-	if tickDuration < ShortestTickDuration {
-		// Use fewer ticks but a bigger step each tick:
-		step = int(math.Ceil(ShortestTickDuration.Seconds() / tickDuration.Seconds()))
-		tickDuration *= time.Duration(step)
+
+	// How often do we want to update the brightness? Ideally, the
+	// time ∆t between ticks would be short enough that the maximum
+	// change in that time is about 1 brightness unit. The maximum
+	// rate of change of the brightness is at time 0, so let's
+	// evaluate it there.
+	//
+	//     f(t) = 255 * exp(-t*ln(255)/T)
+	//
+	// , where f(t) is the brightness a time t after `startTime`, T is
+	// `slewDuration`, and 255 is the maximum brightness value. Then
+	//
+	//     |f'(0)| = 255 * ln(255) / T
+	//
+	// If we solve for
+	//
+	//     ∆t * |f'(0)| = 1
+	//
+	// then we get
+	//
+	//     ∆t = T / (255 * ln(255))
+	//
+	// But never update faster than `ShortestTickDuration`.
+
+	if l.entity.Attributes.Brightness == nil {
+		// Unexpected. Transition to state "off":
+		return lightStateOff{}, nil
+	}
+	startingBrightness := *l.entity.Attributes.Brightness
+
+	if !(startingBrightness > MinBrightness) {
+		// Go straight to state "off":
+		_, err := l.turnOff()
+		if err != nil {
+			slog.Error(
+				"turning light off because no time to fade",
+				"error", err,
+			)
+		}
+		return lightStateOff{}, nil
 	}
 
+	tickDuration := max(
+		time.Duration(float64(slewDuration)/(255*math.Log(255))),
+		ShortestTickDuration,
+	)
+
 	return &lightStateFadingOff{
-		step: -step,
+		startTime: time.Now(),
+		fadeCurve: NewExponential(
+			Point{0, float64(startingBrightness)},
+			Point{slewDuration.Seconds(), float64(MinBrightness)},
+		),
 		tick: time.Tick(tickDuration),
-	}
+	}, nil
 }
 
 func (lightStateFadingOff) String() string { return "On (fading off)" }
@@ -844,7 +888,7 @@ func (ls lightStateFadingOff) Run(
 			case lightFadeOffEvent:
 				// That's what we're already doing, but maybe the user
 				// is requesting a different slew duration:
-				return newLightStateFadingOff(ev.slewDuration), nil
+				return l.enterFadingOffState(ev.slewDuration)
 			case lightBrightnessStepEvent:
 				if l.entity.Attributes.Brightness == nil {
 					// Unexpected. Do nothing.
@@ -949,8 +993,9 @@ func (ls lightStateFadingOff) Run(
 				return lightStateOff{}, nil
 			}
 			oldBrightness := *l.entity.Attributes.Brightness
-			newBrightness := oldBrightness + ls.step
-			if newBrightness < MinBrightness {
+			t := time.Since(ls.startTime)
+			newBrightnessFloat := ls.fadeCurve.Evaluate(t.Seconds())
+			if newBrightnessFloat < float64(MinBrightness) {
 				// Turn off light.
 				_, err := l.turnOff()
 				if err != nil {
@@ -962,6 +1007,22 @@ func (ls lightStateFadingOff) Run(
 				}
 				return lightStateOff{}, nil
 			}
+
+			newBrightness := int(newBrightnessFloat)
+
+			if newBrightness == oldBrightness {
+				// No change. Don't send a command to the light.
+				slog.Debug("fading light: no change since last update",
+					"light", l.target,
+					"brightness", newBrightness,
+				)
+				continue
+			}
+
+			slog.Info("fading light to off",
+				"light", l.target,
+				"brightness", newBrightness,
+			)
 
 			_, err := l.turnOn(ServiceData{Brightness: newBrightness})
 			if err != nil {
