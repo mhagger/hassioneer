@@ -96,14 +96,14 @@ func (ilc InterpolatedLightCurve) GetServiceData(force bool) ServiceData {
 	for i := 1; i < len(ilc.interpolationPoints); i++ {
 		p0, p1 := ilc.interpolationPoints[i-1], ilc.interpolationPoints[i]
 		if p0.Elevation <= elevation && elevation <= p1.Elevation {
-			brightnessCurve := Line{
-				XMin: p0.Elevation, YMin: float64(p0.ServiceData.Brightness),
-				XMax: p1.Elevation, YMax: float64(p1.ServiceData.Brightness),
-			}
-			colorTempCurve := Line{
-				XMin: p0.Elevation, YMin: float64(p0.ServiceData.ColorTempKelvin),
-				XMax: p1.Elevation, YMax: float64(p1.ServiceData.ColorTempKelvin),
-			}
+			brightnessCurve := NewLine(
+				p0.Elevation, float64(p0.ServiceData.Brightness),
+				p1.Elevation, float64(p1.ServiceData.Brightness),
+			)
+			colorTempCurve := NewLine(
+				p0.Elevation, float64(p0.ServiceData.ColorTempKelvin),
+				p1.Elevation, float64(p1.ServiceData.ColorTempKelvin),
+			)
 
 			sd := ServiceData{
 				Brightness:      int(math.Round(brightnessCurve.Evaluate(elevation))),

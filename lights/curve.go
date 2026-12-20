@@ -9,6 +9,15 @@ type Line struct {
 	XMax, YMax float64
 }
 
+func NewLine(xMin, yMin, xMax, yMax float64) Line {
+	return Line{
+		XMin: xMin,
+		YMin: yMin,
+		XMax: xMax,
+		YMax: yMax,
+	}
+}
+
 func (l Line) Evaluate(x float64) float64 {
 	switch {
 	case x < l.XMin:
